@@ -1,5 +1,6 @@
+
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 
 function createMcpServer() {
   const server = new McpServer({
@@ -23,18 +24,23 @@ function createMcpServer() {
 
   server.tool(
     "list_xgn_capabilities",
-    "List the initial capabilities of the XGN system.",
+    "List the core capabilities of XGN.",
     {},
     async () => ({
       content: [
         {
           type: "text",
-          text: JSON.stringify([
-            "Story development",
-            "Script development",
-            "Project management",
-            "Creative production"
-          ])
+          text: JSON.stringify({
+            core: "XGN Creative Intelligence System",
+            branches: [
+              "XGNS - Stickman Story Director",
+              "XGNR - Roblox Story Director"
+            ],
+            engines: [
+              "xGS - Stickman Production Engine",
+              "xGR - Roblox Production Engine"
+            ]
+          })
         }
       ]
     })
@@ -57,14 +63,25 @@ export default {
     }
 
     if (url.pathname !== "/mcp") {
-      return new Response("Not Found", { status: 404 });
+      return new Response("Not Found", {
+        status: 404
+      });
+    }
+
+    if (request.method !== "POST" &&
+        request.method !== "GET" &&
+        request.method !== "DELETE") {
+      return new Response("Method Not Allowed", {
+        status: 405
+      });
     }
 
     const server = createMcpServer();
 
-    const transport = new StreamableHTTPServerTransport({
-      sessionIdGenerator: undefined
-    });
+    const transport =
+      new WebStandardStreamableHTTPServerTransport({
+        sessionIdGenerator: undefined
+      });
 
     await server.connect(transport);
 
