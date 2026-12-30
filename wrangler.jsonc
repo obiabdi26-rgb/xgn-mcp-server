@@ -1,8 +1,9 @@
+
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "xgn-mcp-server",
+  "name": "xgn-creative-intelligence",
   "main": "src/index.js",
-  "compatibility_date": "2026-12-31",
+  "compatibility_date": "2026-12-30",
   "compatibility_flags": [
     "nodejs_compat"
   ],
