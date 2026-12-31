@@ -665,7 +665,7 @@ function createMcpServer() {
         education: "education", educational: "education", edukasi: "education",
         story: "story", film: "story", fiction: "story", cerita: "story"
       };
-      return aliases[explicit] || explicit;
+      return aliases[explicit] || "general";
     }
     const text = normalize([request, theme, medium].join(" "));
     const order = ["business", "technology", "game", "content", "education"];
