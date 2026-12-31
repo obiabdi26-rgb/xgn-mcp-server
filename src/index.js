@@ -3,7 +3,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
 
-const XGN_VERSION = "0.5.0";
+const XGN_VERSION = "0.6.0";
 
 function createMcpServer() {
   const server = new McpServer({
@@ -136,7 +136,7 @@ function createMcpServer() {
     }]
   }));
 
-  // XGN 0.5.0 - Request Understanding and Genre-Aware Creative Engine
+  // XGN 0.6.0 - Blended-Genre and Diversity-Aware Creative Engine
 
   const genreProfiles = [
     {
@@ -617,14 +617,64 @@ function createMcpServer() {
       return list[(random(list.length) + index) % list.length];
     }
 
+    function pickUnique(list, used, index = 0) {
+      const start = (random(list.length) + index) % list.length;
+      for (let offset = 0; offset < list.length; offset++) {
+        const candidate = list[(start + offset) % list.length];
+        if (!used.has(candidate)) {
+          used.add(candidate);
+          return candidate;
+        }
+      }
+      return list[start];
+    }
+
+    const used = {
+      settings: new Set(),
+      conflicts: new Set(),
+      roles: new Set(),
+      motivations: new Set(),
+      obstacles: new Set(),
+      approaches: new Set(),
+      hooks: new Set(),
+      stakes: new Set(),
+      titles: new Set()
+    };
+
+    const titlePool = isIndonesian
+      ? [
+          "Sinyal Terakhir", "Kota Tanpa Bayangan", "Di Balik Langit Retak",
+          "Jejak yang Hilang", "Rahasia Orbit", "Musim Terakhir",
+          "Pintu di Ujung Waktu", "Nama yang Terhapus", "Dunia Kedua",
+          "Sebelum Fajar Terakhir", "Arsip Kehidupan", "Hening di Zona Nol"
+        ]
+      : [
+          "The Last Signal", "A City Without Shadows", "Beyond the Broken Sky",
+          "The Vanishing Trace", "Secrets of the Orbit", "The Final Season",
+          "The Door at the Edge of Time", "The Erased Name", "A Second World",
+          "Before the Last Dawn", "The Living Archive", "Silence in Zero Zone"
+        ];
+
     const unrestricted = !genreText ||
       ["unrestricted", "any", "all", "bebas", "apa saja"].includes(genreText);
 
-    const genreProfile = unrestricted
-      ? null
-      : genreProfiles.find(profile =>
+    const matchedGenreProfiles = unrestricted
+      ? []
+      : genreProfiles.filter(profile =>
           profile.keys.some(key => genreText.includes(key) || requestText.includes(key))
-        ) || null;
+        );
+
+    const genreProfile = matchedGenreProfiles.length
+      ? {
+          name: matchedGenreProfiles.map(profile => profile.name).join(" + "),
+          atmosphere: matchedGenreProfiles.map(profile => profile.atmosphere).join("; "),
+          settings: [...new Set(matchedGenreProfiles.flatMap(profile => profile.settings))],
+          conflicts: [...new Set(matchedGenreProfiles.flatMap(profile => profile.conflicts))],
+          roles: [...new Set(matchedGenreProfiles.flatMap(profile => profile.roles))],
+          hooks: [...new Set(matchedGenreProfiles.flatMap(profile => profile.hooks))],
+          stakes: [...new Set(matchedGenreProfiles.flatMap(profile => profile.stakes))]
+        }
+      : null;
 
     const matchingDomains = domainPatterns.filter(domain =>
       containsAny(brief, domain.keys)
@@ -659,12 +709,12 @@ function createMcpServer() {
         ? genreProfile.roles
         : characterRoles;
 
-      const conflict = pick(conflictPool, i * 2);
-      const setting = pick(settingPool, i * 3);
-      const character = pick(rolePool, i * 5);
-      const motivation = pick(motivations, i * 7);
-      const obstacle = pick(obstacles, i * 11);
-      const approach = pick(approaches, i * 13);
+      const conflict = pickUnique(conflictPool, used.conflicts, i * 2);
+      const setting = pickUnique(settingPool, used.settings, i * 3);
+      const character = pickUnique(rolePool, used.roles, i * 5);
+      const motivation = pickUnique(motivations, used.motivations, i * 7);
+      const obstacle = pickUnique(obstacles, used.obstacles, i * 11);
+      const approach = pickUnique(approaches, used.approaches, i * 13);
 
       const selectedGenre = unrestricted
         ? genreProfiles.length
@@ -685,7 +735,7 @@ function createMcpServer() {
             "the chance to correct an earlier mistake"
           ];
 
-      const stake = pick(stakePool, i * 17);
+      const stake = pickUnique(stakePool, used.stakes, i * 17);
 
       const premise = isIndonesian
         ? `${character} berusaha ${motivation} di ${setting}. Namun, ${conflict.toLowerCase()} Hambatan utamanya adalah ${obstacle}, sementara yang dipertaruhkan adalah ${stake}.`
@@ -708,20 +758,20 @@ function createMcpServer() {
         ? genreProfile.atmosphere
         : "a distinctive atmosphere shaped by the characters, setting and central conflict";
 
-      const distinctiveHook = genreProfile
-        ? pick(genreProfile.hooks, i * 19)
-        : pick([
+      const hookPool = genreProfile
+        ? genreProfile.hooks
+        : [
             "A seemingly minor detail changes the meaning of the entire situation.",
             "The protagonist discovers that the obvious solution creates a larger problem.",
             "An unexpected ally challenges the protagonist's assumptions.",
             "A hidden connection transforms the central conflict."
-          ], i * 23);
+          ];
+      const distinctiveHook = pickUnique(hookPool, used.hooks, i * 19);
+      const title = pickUnique(titlePool, used.titles, i * 23);
 
       ideas.push({
         number: i + 1,
-        title_seed: isIndonesian
-          ? `Konsep ${i + 1}: ${character}`
-          : `Concept ${i + 1}: ${character}`,
+        title_seed: title,
         genre: selectedGenre,
         theme: actualTheme,
         atmosphere,
@@ -776,7 +826,7 @@ function createMcpServer() {
             engine: "XGN Request Understanding and Genre-Aware Creative Engine",
             version: XGN_VERSION,
             external_ai_required: false,
-            generation_method: "Request-aware genre-specific deterministic concept construction",
+            generation_method: "Request-aware blended-genre construction with deterministic structural diversity",
             request,
             total_ideas: ideas.length,
             ideas
