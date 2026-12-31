@@ -3,7 +3,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
 
-const XGN_VERSION = "0.4.0";
+const XGN_VERSION = "0.5.0";
 
 function createMcpServer() {
   const server = new McpServer({
@@ -49,7 +49,9 @@ function createMcpServer() {
           "Story structure",
           "Script development",
           "Project planning",
-          "Cross-medium adaptation"
+          "Cross-medium adaptation",
+          "Request understanding",
+          "Genre-aware creative reasoning"
         ],
         architecture: "XGN remains independent and is not restricted to a particular genre, medium or external AI provider."
       }, null, 2)
@@ -70,6 +72,8 @@ function createMcpServer() {
           "Characters must have motivations, flaws and meaningful relationships.",
           "Stories need meaningful conflicts and development.",
           "Adapt concepts to the requested medium.",
+          "Understand the user's actual creative objective.",
+          "Genre must influence the story, not merely its label.",
           "Preserve creative independence from external AI."
         ],
         idea_generation: "Every requested idea should have a distinct premise, conflict or creative identity."
@@ -83,10 +87,12 @@ function createMcpServer() {
       text: JSON.stringify({
         stages: [
           "Identify the creative objective",
+          "Understand entities, roles, actions and stakes",
           "Explore concepts without genre restrictions",
           "Select promising directions",
           "Develop premise and central conflict",
           "Build characters and relationships",
+          "Design the world and its rules",
           "Design story structure",
           "Develop scenes and progression",
           "Write and refine scripts",
@@ -130,17 +136,297 @@ function createMcpServer() {
     }]
   }));
 
-  // XGN 0.4.0 - Structured Internal Creative Engine
+  // XGN 0.5.0 - Request Understanding and Genre-Aware Creative Engine
 
-  const genreList = [
-    "Comedy", "Drama", "Fantasy", "Science Fiction",
-    "Adventure", "Horror", "Mystery", "Crime",
-    "Romance", "Historical", "Slice of Life",
-    "Survival", "Social Experiment", "Documentary",
-    "Educational", "Psychological", "Satire",
-    "Mythology", "Family", "Absurdist",
-    "Action", "Thriller", "Musical", "Sports",
-    "Political", "Western", "Biographical"
+  const genreProfiles = [
+    {
+      keys: ["fantasy", "fantasi", "magic", "magical", "sihir", "wizard", "mage"],
+      name: "Fantasy",
+      atmosphere: "wonder, ancient mystery and supernatural danger",
+      settings: [
+        "an ancient kingdom where forgotten magic is awakening",
+        "a mysterious forest inhabited by intelligent mythical creatures",
+        "a floating city connected by magical bridges",
+        "a kingdom built around the remains of a fallen celestial being"
+      ],
+      conflicts: [
+        "An inexperienced hero discovers an ancient power that could save the kingdom but slowly changes its wielder.",
+        "A forgotten magical force returns, and rival factions disagree about whether it should be controlled or destroyed.",
+        "A young adventurer must unite creatures and kingdoms that have been enemies for generations.",
+        "A mysterious curse spreads across the land, revealing that the kingdom's celebrated history hides a dangerous truth."
+      ],
+      roles: [
+        "a reluctant young hero carrying an unknown magical ability",
+        "an apprentice mage searching for the truth behind an ancient prophecy",
+        "a wandering adventurer protecting a secret identity",
+        "a former royal guardian seeking redemption",
+        "a curious explorer who can communicate with mythical creatures"
+      ],
+      hooks: [
+        "The hero's greatest power comes from the creature everyone fears.",
+        "The legendary villain may be the only person who knows how to save the world.",
+        "Every use of magic changes one memory belonging to its wielder.",
+        "The map to the lost kingdom changes according to the choices of its reader."
+      ],
+      stakes: [
+        "the survival of a kingdom and its magical balance",
+        "the freedom of mythical creatures living under an ancient curse",
+        "the future of a world divided by magical conflict",
+        "the fate of a hero whose power may become the greatest threat"
+      ]
+    },
+    {
+      keys: ["science fiction", "sci-fi", "scifi", "futuristic", "sci fi"],
+      name: "Science Fiction",
+      atmosphere: "technological wonder, uncertainty and high-stakes discovery",
+      settings: [
+        "a distant colony orbiting an unexplored planet",
+        "a futuristic city governed by artificial intelligence",
+        "a research station near an unexplained cosmic phenomenon",
+        "a civilization rebuilding after a technological collapse"
+      ],
+      conflicts: [
+        "An experimental technology reveals that humanity has misunderstood its place in the universe.",
+        "A colony must decide whether to trust an artificial intelligence that has begun making independent decisions.",
+        "An exploration team discovers evidence that challenges the accepted history of human civilization.",
+        "A technological breakthrough creates a conflict between personal freedom and collective safety."
+      ],
+      roles: [
+        "a young engineer questioning the system they helped build",
+        "an explorer carrying information that could change civilization",
+        "a scientist hiding an unexpected discovery",
+        "an independent machine developing its own identity",
+        "a pilot forced to make a difficult decision far from home"
+      ],
+      hooks: [
+        "The machine's mysterious messages appear to come from its future version.",
+        "The colony's greatest resource is also the source of an unknown danger.",
+        "A lost signal contains memories belonging to people who have not been born yet.",
+        "The system designed to protect humanity begins questioning its original purpose."
+      ],
+      stakes: [
+        "the survival of an isolated human colony",
+        "the freedom of individuals under technological control",
+        "the future relationship between humanity and intelligent machines",
+        "the truth behind an unexplained cosmic discovery"
+      ]
+    },
+    {
+      keys: ["horror", "horor", "supernatural horror"],
+      name: "Horror",
+      atmosphere: "dread, isolation, uncertainty and psychological pressure",
+      settings: [
+        "an abandoned settlement where every house contains the same strange symbol",
+        "a remote facility cut off from the outside world",
+        "a quiet town where people gradually forget missing residents",
+        "an old building whose layout changes when nobody is watching"
+      ],
+      conflicts: [
+        "A group discovers that the place they entered is responding to their private fears.",
+        "A series of unexplained events forces the characters to question which memories are real.",
+        "An unseen presence begins imitating people the characters trust.",
+        "A community protects a disturbing secret because revealing it may make the situation worse."
+      ],
+      roles: [
+        "a skeptical investigator confronting an impossible event",
+        "a survivor who remembers details nobody else can recall",
+        "a newcomer who notices a pattern in the disappearances",
+        "a caretaker protecting a secret about the location",
+        "a close friend whose behavior has become strangely unfamiliar"
+      ],
+      hooks: [
+        "The warnings appear in handwriting belonging to someone who has disappeared.",
+        "Every character remembers a different version of the same night.",
+        "The safest room becomes dangerous whenever someone tells the truth.",
+        "The entity only appears in memories shared by more than one person."
+      ],
+      stakes: [
+        "the characters' ability to distinguish reality from deception",
+        "the survival of a group trapped without help",
+        "the truth about a community's disturbing history",
+        "the safety of people who do not know they are being watched"
+      ]
+    },
+    {
+      keys: ["mystery", "misteri", "detective", "investigation", "investigasi"],
+      name: "Mystery",
+      atmosphere: "curiosity, suspicion, hidden motives and gradual revelation",
+      settings: [
+        "a small town where every resident remembers a different event",
+        "an isolated mansion containing evidence of an impossible crime",
+        "a busy city district connected by a series of anonymous messages",
+        "an archive containing documents that should not exist"
+      ],
+      conflicts: [
+        "An investigator discovers that every witness is telling the truth from a different perspective.",
+        "A seemingly impossible disappearance reveals a network of carefully protected secrets.",
+        "A hidden connection links unrelated events that occurred across several years.",
+        "A detective must solve a case in which the strongest evidence appears to contradict itself."
+      ],
+      roles: [
+        "a curious investigator with an unusual memory",
+        "a journalist searching for a suppressed story",
+        "a witness who knows more than they understand",
+        "a careful observer hiding a personal connection to the case",
+        "a newcomer who notices inconsistencies others ignore"
+      ],
+      hooks: [
+        "The most reliable witness has never physically visited the crime scene.",
+        "Every clue points toward a different person, but all clues share one detail.",
+        "The missing person's final message was sent after their disappearance.",
+        "The case file contains a report describing an event that has not happened yet."
+      ],
+      stakes: [
+        "the discovery of a truth that could change several lives",
+        "the freedom of someone wrongly accused",
+        "the exposure of a powerful hidden network",
+        "the investigator's trust in their own understanding"
+      ]
+    },
+    {
+      keys: ["adventure", "petualangan", "exploration", "explore", "quest", "journey", "perjalanan"],
+      name: "Adventure",
+      atmosphere: "discovery, momentum, danger and personal growth",
+      settings: [
+        "an unexplored continent filled with unusual landscapes",
+        "a chain of islands connected by dangerous ancient routes",
+        "a hidden valley beyond a forbidden mountain range",
+        "a vast underground world containing forgotten civilizations"
+      ],
+      conflicts: [
+        "A group of explorers races to reach a lost destination before a natural force changes the landscape.",
+        "A young adventurer must choose between completing a mission and helping unexpected companions.",
+        "A dangerous journey reveals that the destination is not what the travelers expected.",
+        "Rival explorers compete for a discovery that could transform their understanding of the world."
+      ],
+      roles: [
+        "a determined young explorer with little practical experience",
+        "a skilled guide who refuses to reveal their past",
+        "a clever inventor whose creations do not always work as planned",
+        "a former rival forced to cooperate with the hero",
+        "a curious traveler searching for a legendary place"
+      ],
+      hooks: [
+        "The destination moves whenever someone tries to approach it directly.",
+        "The map contains routes that only appear during dangerous weather.",
+        "The expedition discovers signs that someone has already completed their journey.",
+        "The rare treasure is actually a living being that needs protection."
+      ],
+      stakes: [
+        "the survival of the expedition",
+        "the discovery of a lost civilization",
+        "the protection of a place that should remain hidden",
+        "the future of the relationships formed during the journey"
+      ]
+    },
+    {
+      keys: ["romance", "romantis", "love", "cinta"],
+      name: "Romance",
+      atmosphere: "emotional intimacy, vulnerability and personal choices",
+      settings: [
+        "a coastal town where two strangers repeatedly cross paths",
+        "a creative workplace where personal ambitions collide",
+        "a community preparing for an important annual celebration",
+        "a city where two people are rebuilding their lives"
+      ],
+      conflicts: [
+        "Two people develop feelings while pursuing goals that may take them in different directions.",
+        "An unexpected reunion forces former friends to reconsider what happened between them.",
+        "A growing relationship is challenged by different expectations about the future.",
+        "Two people must learn to communicate honestly after years of misunderstanding."
+      ],
+      roles: [
+        "an ambitious person afraid of emotional vulnerability",
+        "a thoughtful newcomer rebuilding their confidence",
+        "a loyal friend discovering unexpected feelings",
+        "a creative individual balancing love and personal dreams",
+        "a reserved person learning to trust someone new"
+      ],
+      hooks: [
+        "They exchange anonymous letters without knowing they already meet every day.",
+        "A shared project forces two former rivals to understand each other.",
+        "The person who knows their biggest secret is the person they least expect.",
+        "A promise made years ago becomes relevant in an unexpected way."
+      ],
+      stakes: [
+        "the possibility of building a meaningful relationship",
+        "the future of a long-standing friendship",
+        "the balance between love and personal ambition",
+        "the courage to be honest about difficult feelings"
+      ]
+    },
+    {
+      keys: ["comedy", "komedi", "funny", "humor", "humour"],
+      name: "Comedy",
+      atmosphere: "playfulness, absurd situations and character-driven humor",
+      settings: [
+        "a small community where everyone has an unusual routine",
+        "a chaotic workplace with an impossible set of rules",
+        "a neighborhood preparing for a competition nobody understands",
+        "a strange institution where ordinary tasks become complicated"
+      ],
+      conflicts: [
+        "A character's attempt to solve a small problem creates increasingly absurd consequences.",
+        "A group with completely different personalities must organize an event together.",
+        "A misunderstanding grows because every attempt to correct it makes things worse.",
+        "An overconfident newcomer challenges a tradition without understanding how it works."
+      ],
+      roles: [
+        "an enthusiastic planner whose plans rarely survive reality",
+        "a clever but overly confident problem solver",
+        "a quiet observer with unexpectedly chaotic ideas",
+        "a perfectionist surrounded by unpredictable people",
+        "a well-meaning troublemaker who always improvises"
+      ],
+      hooks: [
+        "The simplest task requires approval from everyone except the person responsible.",
+        "A harmless lie becomes an official community tradition.",
+        "The least qualified person unexpectedly becomes the group's leader.",
+        "A competition is won by someone who does not realize they are participating."
+      ],
+      stakes: [
+        "the success of an increasingly chaotic event",
+        "the survival of a group project",
+        "the reputation of a person who keeps making things worse",
+        "the friendship of people who cannot agree on a simple solution"
+      ]
+    },
+    {
+      keys: ["action", "aksi", "thriller", "crime", "kriminal"],
+      name: "Action",
+      atmosphere: "urgency, danger, confrontation and decisive choices",
+      settings: [
+        "a crowded city facing an escalating crisis",
+        "a remote outpost under unexpected pressure",
+        "a transport network caught in a dangerous chain of events",
+        "a hidden organization operating across several locations"
+      ],
+      conflicts: [
+        "A determined protagonist must stop a dangerous plan while protecting people caught in the middle.",
+        "A mission becomes personal when the protagonist discovers an unexpected connection.",
+        "A team must overcome internal distrust during a rapidly escalating crisis.",
+        "A former operative is forced to confront the consequences of an earlier decision."
+      ],
+      roles: [
+        "a resourceful protagonist who improvises under pressure",
+        "a former specialist trying to leave a dangerous past behind",
+        "a strategic thinker responsible for an inexperienced team",
+        "a determined investigator caught in a larger conflict",
+        "a reluctant protector with a personal stake in the outcome"
+      ],
+      hooks: [
+        "The person they are protecting is the only one who can expose the real threat.",
+        "The mission's original objective turns out to be a carefully constructed distraction.",
+        "The team discovers that their greatest obstacle is a decision made by their own organization.",
+        "A former enemy offers information that could prevent a larger disaster."
+      ],
+      stakes: [
+        "the safety of innocent people",
+        "the exposure of a dangerous conspiracy",
+        "the survival of a team under pressure",
+        "the consequences of a decision that cannot be reversed"
+      ]
+    }
   ];
 
   const domainPatterns = [
@@ -172,15 +458,6 @@ function createMcpServer() {
       settings: ["a public school", "a student club", "a school community"]
     },
     {
-      keys: ["work", "job", "career", "kerja", "pekerjaan", "bisnis", "business"],
-      conflicts: [
-        "A small team must choose between protecting its reputation and admitting a serious mistake.",
-        "An ambitious newcomer changes the balance of a workplace.",
-        "A struggling business must find a new purpose without losing the people who built it."
-      ],
-      settings: ["a family-owned business", "a small workplace", "a growing company"]
-    },
-    {
       keys: ["survival", "bertahan", "bencana", "disaster", "island", "pulau"],
       conflicts: [
         "A group with different skills must cooperate when its usual systems of support disappear.",
@@ -190,15 +467,6 @@ function createMcpServer() {
       settings: ["an isolated island", "a remote settlement", "an unfamiliar wilderness"]
     },
     {
-      keys: ["history", "sejarah", "historical", "masa lalu"],
-      conflicts: [
-        "An individual becomes caught between personal loyalty and a major historical change.",
-        "A community struggles to preserve its identity as a new era approaches.",
-        "A forgotten contribution challenges the accepted account of an important event."
-      ],
-      settings: ["a historical trading town", "a changing kingdom", "a community during a turning point"]
-    },
-    {
       keys: ["science", "sains", "technology", "teknologi", "robot", "future", "masa depan"],
       conflicts: [
         "A useful invention produces consequences its creators never considered.",
@@ -206,24 +474,6 @@ function createMcpServer() {
         "An experiment challenges the boundary between a scientific achievement and a moral responsibility."
       ],
       settings: ["a research facility", "a future settlement", "a technology-driven community"]
-    },
-    {
-      keys: ["sport", "sports", "olahraga", "competition", "kompetisi", "tournament", "turnamen"],
-      conflicts: [
-        "An underdog team must decide what it is willing to sacrifice to compete.",
-        "A talented competitor learns that individual success can damage a team's trust.",
-        "An unusual competition changes the meaning of winning for its participants."
-      ],
-      settings: ["a local sports club", "a regional tournament", "a community training ground"]
-    },
-    {
-      keys: ["romance", "love", "cinta", "relationship", "hubungan"],
-      conflicts: [
-        "Two people with different priorities must decide whether affection is enough to build a future together.",
-        "A relationship changes when an old assumption is finally questioned.",
-        "Two people struggle to balance personal ambitions with their growing attachment."
-      ],
-      settings: ["a familiar town", "a shared workplace", "a community gathering place"]
     }
   ];
 
@@ -235,14 +485,12 @@ function createMcpServer() {
     "A forgotten promise becomes important when circumstances change.",
     "A new tradition challenges the values of an established community.",
     "A character discovers that achieving a goal may require giving up something equally important.",
-    "A public disagreement reveals a private struggle that has remained hidden.",
-    "A group must decide whether preserving the past is worth limiting its future.",
     "An unusual event exposes competing interpretations of the same truth.",
-    "A simple plan becomes complicated when people interpret success differently.",
+    "A group must decide whether preserving the past is worth limiting its future.",
     "A character must take responsibility for a choice that affected others."
   ];
 
-  const settings = [
+  const generalSettings = [
     "a close-knit neighborhood",
     "a busy public marketplace",
     "a remote coastal community",
@@ -251,8 +499,6 @@ function createMcpServer() {
     "an unfamiliar island",
     "a rapidly changing town",
     "a community with an unusual custom",
-    "a shared residential building",
-    "a place undergoing a major transformation",
     "a fictional kingdom",
     "a future settlement",
     "a rural community",
@@ -298,32 +544,17 @@ function createMcpServer() {
     "a change that affects people in unequal ways"
   ];
 
-  const stakes = [
-    "the future of an important relationship",
-    "the survival of a shared project",
-    "the trust of an entire community",
-    "a long-awaited personal opportunity",
-    "the preservation of a meaningful tradition",
-    "the freedom to choose a different future",
-    "the stability of a group that depends on cooperation",
-    "the chance to correct an earlier mistake",
-    "the reputation of someone who cannot defend themselves",
-    "the balance between personal needs and collective well-being"
-  ];
-
   const approaches = [
     "character-driven emotional development",
-    "comedy emerging naturally from character differences",
     "gradual discovery and changing perspectives",
     "moral choices with consequences for several characters",
     "relationship-focused storytelling",
-    "social observation through everyday situations",
     "adventure shaped by exploration and cooperation",
     "psychological tension built around uncertainty",
     "world-building through traditions and behavior",
     "a balance of humor, conflict and emotional growth",
     "multiple viewpoints that challenge the audience",
-    "a non-linear structure revealing new context over time"
+    "a progressive structure with meaningful revelations"
   ];
 
   const mediumNotes = {
@@ -347,15 +578,8 @@ function createMcpServer() {
     return keywords.some(keyword => text.includes(keyword));
   }
 
-  function createIdeas({ request, genre, theme, medium, count }) {
-    const brief = normalize([request, theme, genre, medium].join(" "));
-    const isIndonesian = containsAny(brief, [
-      "persahabatan", "keluarga", "cerita", "buat", "sekolah",
-      "kehidupan", "perjuangan", "cinta", "teman", "masyarakat"
-    ]);
-
+  function createRandom(seedText) {
     let seed = 2166136261;
-    const seedText = [request, genre, theme, medium, count].join("|");
 
     for (let i = 0; i < seedText.length; i++) {
       seed ^= seedText.charCodeAt(i);
@@ -364,24 +588,52 @@ function createMcpServer() {
 
     seed >>>= 0;
 
-    function random(max) {
+    return function random(max) {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
       return seed % max;
+    };
+  }
+
+  function createIdeas({ request, genre, theme, medium, count }) {
+    const requestText = normalize(request);
+    const themeText = normalize(theme);
+    const genreText = normalize(genre);
+    const mediumText = normalize(medium);
+
+    const brief = normalize([request, theme].join(" "));
+
+    const isIndonesian = containsAny(brief, [
+      "persahabatan", "keluarga", "cerita", "buat",
+      "sekolah", "kehidupan", "perjuangan", "cinta",
+      "teman", "masyarakat", "pahlawan", "dunia",
+      "petualangan", "kerajaan", "makhluk"
+    ]);
+
+    const random = createRandom(
+      [request, genre, theme, medium, count].join("|")
+    );
+
+    function pick(list, index = 0) {
+      return list[(random(list.length) + index) % list.length];
     }
 
-    function pick(list, offset = 0) {
-      return list[(random(list.length) + offset) % list.length];
-    }
+    const unrestricted = !genreText ||
+      ["unrestricted", "any", "all", "bebas", "apa saja"].includes(genreText);
+
+    const genreProfile = unrestricted
+      ? null
+      : genreProfiles.find(profile =>
+          profile.keys.some(key => genreText.includes(key) || requestText.includes(key))
+        ) || null;
 
     const matchingDomains = domainPatterns.filter(domain =>
       containsAny(brief, domain.keys)
     );
 
-    const requestedGenre = String(genre || "").trim();
-    const unrestricted = !requestedGenre ||
-      ["unrestricted", "any", "all", "bebas", "apa saja"].includes(
-        normalize(requestedGenre)
-      );
+    const actualTheme = String(theme || "").trim() ||
+      (isIndonesian
+        ? "Pilihan, perubahan dan konsekuensi"
+        : "Choice, change and consequences");
 
     const ideas = [];
     const usedPremises = new Set();
@@ -391,36 +643,49 @@ function createMcpServer() {
         ? matchingDomains[i % matchingDomains.length]
         : null;
 
-      const conflictPool = domain
-        ? domain.conflicts
-        : generalConflicts;
+      const conflictPool = genreProfile
+        ? genreProfile.conflicts
+        : domain
+          ? domain.conflicts
+          : generalConflicts;
 
-      const settingPool = domain
-        ? domain.settings
-        : settings;
+      const settingPool = genreProfile
+        ? genreProfile.settings
+        : domain
+          ? domain.settings
+          : generalSettings;
 
-      const conflict = conflictPool[
-        (i + random(conflictPool.length)) % conflictPool.length
-      ];
+      const rolePool = genreProfile
+        ? genreProfile.roles
+        : characterRoles;
 
-      const setting = settingPool[
-        (i * 2 + random(settingPool.length)) % settingPool.length
-      ];
-
-      const character = pick(characterRoles, i);
-      const motivation = pick(motivations, i * 3);
-      const obstacle = pick(obstacles, i * 5);
-      const stake = pick(stakes, i * 7);
-      const approach = pick(approaches, i * 2);
+      const conflict = pick(conflictPool, i * 2);
+      const setting = pick(settingPool, i * 3);
+      const character = pick(rolePool, i * 5);
+      const motivation = pick(motivations, i * 7);
+      const obstacle = pick(obstacles, i * 11);
+      const approach = pick(approaches, i * 13);
 
       const selectedGenre = unrestricted
-        ? genreList[(i * 7 + random(genreList.length)) % genreList.length]
-        : requestedGenre;
+        ? genreProfiles.length
+          ? genreProfiles[i % genreProfiles.length].name
+          : "Unrestricted"
+        : genreProfile
+          ? genreProfile.name
+          : String(genre || "Unrestricted");
 
-      const actualTheme = String(theme || "").trim() ||
-        (isIndonesian
-          ? "Pilihan, perubahan dan hubungan antarmanusia"
-          : "Choice, change and human relationships");
+      const stakePool = genreProfile
+        ? genreProfile.stakes
+        : [
+            "the future of an important relationship",
+            "the survival of a shared project",
+            "the trust of an entire community",
+            "a long-awaited personal opportunity",
+            "the freedom to choose a different future",
+            "the chance to correct an earlier mistake"
+          ];
+
+      const stake = pick(stakePool, i * 17);
 
       const premise = isIndonesian
         ? `${character} berusaha ${motivation} di ${setting}. Namun, ${conflict.toLowerCase()} Hambatan utamanya adalah ${obstacle}, sementara yang dipertaruhkan adalah ${stake}.`
@@ -435,10 +700,22 @@ function createMcpServer() {
 
       usedPremises.add(uniquePremise);
 
-      const mediumKey = normalize(medium);
-      const mediumNote = Object.keys(mediumNotes).find(key =>
-        mediumKey.includes(key)
+      const mediumKey = Object.keys(mediumNotes).find(key =>
+        mediumText.includes(key)
       );
+
+      const atmosphere = genreProfile
+        ? genreProfile.atmosphere
+        : "a distinctive atmosphere shaped by the characters, setting and central conflict";
+
+      const distinctiveHook = genreProfile
+        ? pick(genreProfile.hooks, i * 19)
+        : pick([
+            "A seemingly minor detail changes the meaning of the entire situation.",
+            "The protagonist discovers that the obvious solution creates a larger problem.",
+            "An unexpected ally challenges the protagonist's assumptions.",
+            "A hidden connection transforms the central conflict."
+          ], i * 23);
 
       ideas.push({
         number: i + 1,
@@ -447,23 +724,25 @@ function createMcpServer() {
           : `Concept ${i + 1}: ${character}`,
         genre: selectedGenre,
         theme: actualTheme,
+        atmosphere,
         setting,
         main_character: character,
         character_motivation: motivation,
         central_conflict: conflict,
+        distinctive_story_hook: distinctiveHook,
         main_obstacle: obstacle,
         stakes: stake,
         premise: uniquePremise,
         creative_approach: approach,
         medium: String(medium || "Any suitable medium"),
-        medium_development_note: mediumNote
-          ? mediumNotes[mediumNote]
+        medium_development_note: mediumKey
+          ? mediumNotes[mediumKey]
           : (isIndonesian
             ? "Sesuaikan penyampaian cerita dengan karakteristik dan kemungkinan kreatif medium yang dipilih."
             : "Adapt the storytelling to the creative possibilities and characteristics of the selected medium."),
         development_direction: isIndonesian
-          ? `Kembangkan akibat dari pilihan karakter, perubahan hubungan, dan dampaknya terhadap tema: ${actualTheme}.`
-          : `Explore the consequences of the character's choices, changing relationships and their connection to the theme: ${actualTheme}.`
+          ? `Kembangkan akibat dari pilihan karakter, perubahan dunia, dan dampaknya terhadap tema: ${actualTheme}.`
+          : `Explore the consequences of character choices, world changes and their connection to the theme: ${actualTheme}.`
       });
     }
 
@@ -472,9 +751,9 @@ function createMcpServer() {
 
   server.tool(
     "xgn_generate_ideas",
-    "Generate structured creative concepts using XGN's independent internal engine. Supports universal genres, themes, media, character motivations, conflicts and story development.",
+    "Generate structured creative concepts using XGN's independent internal engine. Understands creative requests and applies genre-specific worlds, conflicts, characters, atmosphere and story hooks. Supports universal genres, themes, media and story development.",
     {
-      request: z.string().optional().describe("Creative request or project objective."),
+      request: z.string().optional().describe("Creative request, story premise, characters, actions or project objective."),
       genre: z.string().optional().describe("Any genre, subgenre, genre combination or unrestricted exploration."),
       theme: z.string().optional().describe("Story theme or subject."),
       medium: z.string().optional().describe("Any target medium, format or production type."),
@@ -494,10 +773,10 @@ function createMcpServer() {
           type: "text",
           text: JSON.stringify({
             system: "XGN Universal Creative Intelligence",
-            engine: "XGN Structured Internal Creative Engine",
+            engine: "XGN Request Understanding and Genre-Aware Creative Engine",
             version: XGN_VERSION,
             external_ai_required: false,
-            generation_method: "Deterministic algorithmic concept construction",
+            generation_method: "Request-aware genre-specific deterministic concept construction",
             request,
             total_ideas: ideas.length,
             ideas
