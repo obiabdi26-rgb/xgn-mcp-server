@@ -187,7 +187,7 @@ test("Indonesian story generation localizes narrative fields and genre labels", 
     assert.match(idea.premise, /berusaha|Namun|Hambatan utamanya/);
     assert.match(idea.atmosphere, /nuansa khas/);
     assert.match(idea.creative_approach, /eskalasi sebab-akibat/);
-    assert.match(idea.development_direction, /Kembangkan akibat dari pilihan karakter/);
+    assert.match(idea.development_direction, /Kembangkan aturan dunia/);
     assert.match(idea.medium_development_note, /Terjemahkan konsep/);
     assert.doesNotMatch(idea.premise, /seeks to|However|The main obstacle/i);
   }
