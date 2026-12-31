@@ -85,12 +85,14 @@ for (const item of cases) {
   test(`MCP generates valid ${item.domain} concepts`, async () => {
     const output = await generate(item.domain, item.request);
     assert.equal(output.version, "0.7.0");
+    assert.equal(output.output_language, "Indonesian", `Expected Indonesian output for: ${item.request}`);
     assert.equal(output.detected_domain, item.domain);
     assert.equal(output.total_ideas, 2);
     assert.equal(output.ideas.length, 2);
     for (const idea of output.ideas) {
       assert.equal(typeof idea, "object");
       assert.ok(Object.keys(idea).length > 5);
+      assert.match(idea.development_note, /Anggap konsep ini sebagai hipotesis awal/);
       for (const field of item.required || []) {
         assert.ok(idea[field], `Missing ${field} in ${item.domain} idea`);
       }
@@ -115,6 +117,7 @@ for (const [expectedDomain, request] of automaticCases) {
   test(`automatically detects ${expectedDomain} from the request`, async () => {
     const output = await generate(undefined, request);
     assert.equal(output.detected_domain, expectedDomain);
+    assert.equal(output.output_language, "Indonesian", `Expected Indonesian output for: ${request}`);
     assert.equal(output.ideas.length, 2);
   });
 }
