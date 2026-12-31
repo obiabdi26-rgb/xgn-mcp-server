@@ -61,6 +61,7 @@ function createMcpServer() {
         },
         capabilities: [
           "Universal idea generation",
+          "Concept quality evaluation",
           "Genre and subgenre exploration",
           "Genre blending",
           "Concept development",
@@ -1152,6 +1153,79 @@ function createMcpServer() {
     }
   );
 
+
+  server.tool(
+    "xgn_evaluate_concept",
+    "Evaluate a creative concept using transparent heuristic signals for clarity, conflict, stakes and specificity. This is a structured checklist, not a claim of human-level originality detection.",
+    {
+      title: z.string().min(1).max(200).describe("Concept title, maximum 200 characters."),
+      premise: z.string().min(20).max(4000).describe("Concept premise or summary, 20–4000 characters."),
+      domain: z.string().max(40).optional().describe("Optional domain: business, technology, game, content, education or story."),
+      audience: z.string().max(300).optional().describe("Optional intended audience, maximum 300 characters.")
+    },
+    async ({ title, premise, domain, audience }) => {
+      const combined = normalize([title, premise].join(" "));
+      const indonesian = detectOutputLanguage(title, premise, audience) === "Indonesian";
+      const hasConflict = /\b(namun|tetapi|sedangkan|harus|menghadapi|tantangan|konflik|berjuang|but|however|must|faces?|conflict|challenge|struggle|versus|vs\.)\b/i.test(combined);
+      const hasStakes = /\b(risiko|taruhan|kehilangan|masa depan|kelangsungan|keselamatan|ancaman|dampak|konsekuensi|risk|stakes|survival|future|lose|loss|threat|consequence|cost)\b/i.test(combined);
+      const words = premise.trim().split(/\s+/).filter(Boolean);
+      const sentences = premise.split(/[.!?]+/).filter(part => part.trim().length > 0);
+      const clarity = Math.min(25,
+        (words.length >= 25 ? 12 : Math.round(words.length / 25 * 12)) +
+        (sentences.length >= 2 ? 7 : 3) +
+        (title.trim().length >= 5 ? 6 : 2)
+      );
+      const conflict = hasConflict ? 25 : 5;
+      const stakes = hasStakes ? 25 : 5;
+      const specificity = Math.min(25,
+        (words.length >= 35 ? 10 : Math.round(words.length / 35 * 10)) +
+        (/[0-9]/.test(premise) ? 3 : 0) +
+        (/(di |dalam |pada |ketika |saat |in |inside |during |when )/i.test(premise) ? 5 : 0) +
+        (/[,:;]/.test(premise) ? 4 : 0) +
+        (audience ? 3 : 0)
+      );
+      const score = clarity + conflict + stakes + specificity;
+      const strengths = [];
+      const improvements = [];
+      if (clarity >= 18) strengths.push(indonesian ? "Premis memiliki struktur dan arah yang cukup jelas." : "The premise has a reasonably clear structure and direction.");
+      else improvements.push(indonesian ? "Perjelas siapa tokoh atau pelaku utama, tujuan, dan situasinya." : "Clarify the main character or actor, objective, and situation.");
+      if (hasConflict) strengths.push(indonesian ? "Ada sinyal konflik atau tantangan yang dapat menggerakkan konsep." : "A conflict or challenge signal gives the concept forward momentum.");
+      else improvements.push(indonesian ? "Tambahkan hambatan, pertentangan, atau keputusan sulit." : "Add an obstacle, opposing force, or difficult decision.");
+      if (hasStakes) strengths.push(indonesian ? "Konsekuensi atau risiko sudah terlihat." : "Consequences or risks are present.");
+      else improvements.push(indonesian ? "Jelaskan apa yang bisa hilang, berubah, atau dipertaruhkan." : "Explain what could be lost, changed, or put at risk.");
+      if (specificity >= 16) strengths.push(indonesian ? "Premis memuat detail kontekstual yang membantu membedakannya." : "The premise includes contextual details that help distinguish it.");
+      else improvements.push(indonesian ? "Tambahkan detail konkret tentang latar, mekanisme, perilaku, atau kondisi khusus." : "Add concrete details about setting, mechanics, behavior, or distinctive conditions.");
+      const rating = score >= 80 ? (indonesian ? "Kuat" : "Strong") : score >= 60 ? (indonesian ? "Menjanjikan" : "Promising") : score >= 40 ? (indonesian ? "Perlu pengembangan" : "Needs development") : (indonesian ? "Masih awal" : "Early draft");
+      return {
+        content: [{
+          type: "text",
+          text: JSON.stringify({
+            system: "XGN Universal Creative Intelligence",
+            tool: "xgn_evaluate_concept",
+            version: XGN_VERSION,
+            assessment_type: "transparent_heuristic",
+            limitation: indonesian
+              ? "Skor ini adalah pemeriksaan sinyal berbasis aturan, bukan pengukuran objektif atas orisinalitas, keberhasilan pasar, atau kualitas artistik."
+              : "This score is a rule-based signal check, not an objective measure of originality, market success, or artistic quality.",
+            title,
+            domain: domain || detectDomain(premise, title, audience),
+            audience: audience || null,
+            score,
+            rating,
+            dimensions: {
+              clarity: { score: clarity, max: 25 },
+              conflict: { score: conflict, max: 25, detected: hasConflict },
+              stakes: { score: stakes, max: 25, detected: hasStakes },
+              specificity: { score: specificity, max: 25 }
+            },
+            strengths,
+            improvements
+          }, null, 2)
+        }]
+      };
+    }
+  );
+
   return server;
 }
 
@@ -1165,7 +1239,7 @@ export default {
         status: "running",
         version: XGN_VERSION,
         endpoint: "/mcp",
-        capabilities: 6
+        capabilities: 7
       }, {
         headers: {
           "Cache-Control": "no-store",
