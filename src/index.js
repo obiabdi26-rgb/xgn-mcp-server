@@ -676,10 +676,75 @@ function createMcpServer() {
     return "general";
   }
 
+  function detectOutputLanguage(request, theme, medium) {
+    const brief = ` ${normalize([request, theme, medium].join(" "))} `;
+    const markers = [
+      "buat", "membuat", "rancang", "merancang", "kembangkan", "mengembangkan",
+      "bisnis", "usaha", "pelanggan", "pengguna", "belajar", "pembelajaran",
+      "konten", "permainan", "teknologi", "siswa", "guru", "pasar", "aplikasi",
+      "layanan", "cerita", "petualangan", "untuk", "dengan", "yang", "dari",
+      "dan", "atau", "bagaimana", "saya", "ingin", "tolong", "tentang"
+    ];
+    return markers.some(word => brief.includes(` ${word} `)) ? "Indonesian" : "English";
+  }
+
+  const domainLocalization = {
+    business: {
+      label: "Bisnis",
+      names: ["Keanggotaan Servis Warga", "Pasar Jasa Terpercaya", "Jaringan Tukar Keahlian", "Layanan Isi Ulang Sirkular", "Langganan Belajar Mikro", "Pusat Logistik Lingkungan"],
+      problems: ["usaha kecil kesulitan mendapatkan pelanggan tetap", "warga sulit membandingkan jasa lokal yang tepercaya", "keahlian warga belum terhubung dengan kebutuhan sekitar", "pelanggan membutuhkan layanan praktis dengan limbah lebih sedikit", "kreator mandiri belum memiliki pendapatan yang stabil", "pemasok lokal menghadapi distribusi jarak dekat yang tidak efisien"],
+      audiences: ["rumah tangga lokal yang memperhatikan biaya", "toko mandiri dan penyedia jasa", "profesional sibuk di kota berkembang", "pelajar dan pekerja awal karier", "tim kecil dengan anggaran operasional terbatas", "komunitas yang mencari pilihan berkelanjutan"],
+      values: ["menghemat waktu melalui proses sederhana dan tepercaya", "menekan biaya rutin sekaligus meningkatkan keandalan", "memudahkan pencarian dan perbandingan jasa ahli", "mengubah kapasitas yang belum terpakai menjadi nilai", "membangun pelanggan berulang melalui manfaat transparan", "menghubungkan penyedia jasa dengan permintaan terverifikasi"],
+      models: ["keanggotaan bulanan dengan manfaat bertingkat", "biaya transaksi dari pesanan selesai", "langganan perangkat kerja untuk bisnis", "komisi dengan opsi penempatan premium", "bayar sesuai pemakaian dengan paket layanan", "lisensi B2B untuk organisasi mitra"],
+      tests: ["wawancarai 15 calon pelanggan dan uji kesediaan membayar", "jalankan uji coba manual selama dua minggu dengan 10 penyedia", "terbitkan halaman penawaran dan ukur pendaftaran berkualitas", "jual di muka paket anggota perintis terbatas", "bandingkan konversi dari dua pilihan harga", "uji penggunaan berulang pada kelompok kecil"],
+      risks: ["frekuensi pembelian ulang rendah", "biaya mendapatkan pelanggan terlalu tinggi", "mutu layanan antarpenyedia tidak konsisten", "kesediaan membayar lemah", "operasional menjadi rumit saat berkembang", "pesaing meniru penawaran utama"]
+    },
+    technology: {
+      label: "Teknologi / Produk",
+      names: ["Asisten Lapangan Luring", "Pemetaan Alur Kerja Pribadi", "Dasbor Layanan Aksesibel", "Pendamping Belajar Kontekstual", "Ruang Kerja Tim Privat", "Platform Komunitas Hemat Data"],
+      problems: ["pengguna kehilangan pekerjaan saat koneksi tidak stabil", "alur kerja penting tersebar di berbagai aplikasi", "dasbor rumit membingungkan pengguna baru", "pengguna sulit memantau kemajuan menuju tujuan praktis", "tim mengulang tugas manual yang seharusnya dapat distandardisasi", "layanan digital sulit dijangkau pengguna dengan perangkat atau kuota terbatas"],
+      audiences: ["pengguna individu yang mengutamakan ponsel", "tim kecil dan organisasi komunitas", "pekerja lapangan dengan koneksi terputus-putus", "pemula yang mempelajari keterampilan kompleks", "operator layanan lokal", "organisasi dengan kebutuhan privasi ketat"],
+      values: ["menyelesaikan tugas utama dengan langkah lebih sedikit", "berjalan andal di perangkat sederhana dan jaringan lemah", "menampilkan kemajuan serta tindakan berikutnya dengan jelas", "mengurangi pekerjaan berulang tanpa menghilangkan kendali manusia", "melindungi data pengguna melalui kontrol transparan", "mendukung penggunaan yang mudah diakses berbagai tingkat keahlian"],
+      features: ["draf luring dengan sinkronisasi latar belakang yang aman", "alur terpandu dengan templat yang dapat digunakan ulang", "tampilan berbasis peran dan riwayat aktivitas", "pelacakan kemajuan dengan rekomendasi tindakan", "pengingat otomatis yang dapat dikendalikan pengguna", "mode hemat data dan navigasi aksesibel"],
+      differentiators: ["dirancang untuk Android dengan jaringan terbatas", "otomatisasi transparan yang dapat dibatalkan pengguna", "proses awal sederhana bagi pengguna nonteknis", "privasi melalui pembatasan pengumpulan data", "fitur modular yang dapat bekerja mandiri", "dukungan bahasa lokal dan aksesibilitas"],
+      mvps: ["satu alur kerja utama, penyimpanan lokal, dan ekspor", "prototipe seluler responsif dengan tiga layar inti", "uji coba berbantuan manual sebelum otomatisasi penuh", "versi pengguna tunggal dengan ukuran keberhasilan tugas", "dasbor dasar dengan data contoh dan izin yang jelas", "satu integrasi dengan jalur cadangan yang andal"],
+      challenges: ["sinkronisasi data dan penyelesaian konflik", "batas keamanan dan perizinan", "kinerja pada perangkat kelas pemula", "operasi andal saat koneksi terputus-putus", "arsitektur yang mudah dirawat saat fitur bertambah", "pemulihan kesalahan dan umpan balik pengguna yang jelas"]
+    },
+    game: {
+      label: "Desain Game",
+      names: ["Pemetaan Gema", "Gravitasi Pinjaman", "Kru Lentera Terakhir", "Kota Kecil, Sistem Besar", "Taman Sinyal", "Arsip yang Bergerak"],
+      players: ["tim penjelajah yang berkoordinasi di bawah tekanan", "pembangun yang mengelola sumber daya terbatas", "kurir yang menavigasi dunia yang terus berubah", "kelompok pemecah teka-teki dengan informasi berbeda", "penyintas yang beradaptasi dengan aturan lingkungan", "ahli strategi yang mengelola permukiman berkembang"],
+      loops: ["jelajahi, kumpulkan petunjuk, gabungkan alat, buka jalur", "rencanakan pembangunan, alokasikan sumber daya, uji, tingkatkan", "bagi peran, selesaikan tujuan, dapatkan peningkatan", "baca pola, ambil keputusan, sesuaikan level", "perdagangkan sumber daya, kelola risiko, perluas markas bersama", "temukan aturan, manfaatkan secara kreatif, hadapi variasi lebih sulit"],
+      mechanics: ["pemain dapat mengubah satu aturan dunia sementara dengan konsekuensi tertentu", "setiap peran melihat informasi berbeda dan harus berkomunikasi", "lingkungan berubah mengikuti keputusan tim", "alat memiliki beberapa kegunaan, bukan satu fungsi tetap", "progres membuka strategi baru, bukan hanya statistik lebih kuat", "kerja sama mengubah jalur dan akhir yang tersedia"],
+      goals: ["mencapai tempat aman sebelum lingkungan diatur ulang", "memulihkan jaringan permukiman yang terputus", "menyelesaikan rangkaian misi yang semakin kompleks", "menemukan alasan dunia bereaksi terhadap pilihan pemain", "membangun komunitas berfungsi dengan sumber daya terbatas", "memecahkan misteri bersama melalui penjelajahan"],
+      challenges: ["mencegah satu strategi menjadi terlalu dominan", "mengajarkan mekanik tanpa tutorial panjang", "menyeimbangkan kerja sama dan kebebasan individu", "menjaga sesi tetap menarik untuk berbagai tingkat keahlian", "membuat kegagalan memberi pelajaran, bukan frustrasi", "mendukung permainan ulang tanpa pengulangan yang membosankan"]
+    },
+    content: {
+      label: "Konten / Pemasaran",
+      names: ["Uji Fakta Satu Menit", "Bangun Secara Terbuka", "Eksperimen Sehari-hari", "Sebelum Membeli", "Tantangan Perubahan Kecil", "Di Balik Hal Berguna"],
+      audiences: ["pemula yang ingin penjelasan mudah dipahami", "penonton sibuk yang mencari manfaat praktis", "calon pembeli yang membandingkan pilihan realistis", "kreator muda yang belajar melalui contoh", "komunitas lokal yang tertarik pada kisah bermanfaat", "profesional yang membutuhkan informasi ringkas"],
+      promises: ["memahami satu topik membingungkan dalam waktu kurang dari semenit", "melihat proses nyata dari percobaan pertama hingga hasil", "mengambil keputusan lebih tepat berdasarkan bukti", "mempelajari satu tindakan praktis yang bisa dicoba hari ini", "menemukan kompromi tersembunyi di balik klaim populer", "mengikuti tantangan terukur dengan hasil transparan"],
+      formats: ["demonstrasi singkat dengan hasil sebelum dan sesudah", "urutan tiga bagian: mitos, bukti, dan kesimpulan", "uji lapangan dengan lembar penilaian jelas", "studi kasus mini melalui satu contoh konkret", "tantangan audiens dengan pembaruan mingguan", "penjelasan ahli dengan analogi visual sederhana"],
+      hooks: ["Mulai dari hasil mengejutkan, lalu tunjukkan pengujiannya.", "Tampilkan kesalahan umum sebelum menjelaskan solusinya.", "Ajukan pertanyaan spesifik yang sering dihadapi audiens.", "Bandingkan dua pendekatan pada tugas nyata yang sama.", "Ungkap batasan yang mengubah jawaban yang tampak jelas.", "Tampilkan hasil akhir lalu mundur ke prosesnya."],
+      actions: ["ajak penonton mencoba metode dan membagikan hasilnya", "ajukan satu pertanyaan terarah untuk episode berikutnya", "arahkan penonton ke daftar periksa praktis", "ajak menyimpan dan membagikan kepada orang yang membutuhkan", "undang permintaan perbandingan untuk pengujian berikutnya", "arahkan penonton yang tertarik ke pembahasan lanjutan"]
+    },
+    education: {
+      label: "Pendidikan",
+      names: ["Belajar dengan Berkarya", "Jelaskan dengan Tiga Cara", "Detektif Kesalahan", "Misi Dunia Nyata", "Laboratorium Mengajar Sebaya", "Misi Kemajuan"],
+      learners: ["pemula dengan sedikit pengetahuan awal", "siswa yang paling efektif belajar melalui praktik", "kelompok kelas dengan kemampuan beragam", "pembelajar mandiri melalui ponsel", "orang dewasa yang menerapkan keterampilan kerja", "siswa yang membutuhkan kepercayaan diri melalui keberhasilan kecil"],
+      objectives: ["menerapkan konsep untuk menyelesaikan masalah realistis", "menjelaskan gagasan dengan kata-kata sendiri secara jelas", "mengenali dan memperbaiki kesalahpahaman umum", "membandingkan strategi dan membenarkan pilihan", "membuat hasil karya yang membuktikan pemahaman", "menerapkan keterampilan pada situasi baru"],
+      methods: ["proyek terpandu dengan tahapan dan refleksi", "contoh penyelesaian diikuti tantangan bertingkat", "penjelasan teman sebaya dengan pergiliran peran", "pemecahan masalah berbasis skenario dan diskusi", "latihan mengingat yang dijadwalkan dalam sesi singkat", "eksperimen langsung dengan prediksi dan bukti"],
+      activities: ["buat karya sederhana dan jelaskan setiap keputusan", "kelompokkan contoh dan bukan contoh lalu pertahankan alasannya", "temukan kesalahan dalam solusi yang sengaja dibuat keliru", "selesaikan tantangan nyata di lingkungan sekitar dalam tim kecil", "ajarkan konsep menggunakan gambar atau analogi", "perbaiki jawaban awal setelah menerima bukti baru"],
+      assessments: ["nilai demonstrasi praktik menggunakan rubrik singkat", "gunakan pertanyaan akhir yang menuntut penjelasan, bukan hafalan", "bandingkan percobaan pertama dan hasil revisi", "minta siswa menerapkan konsep pada skenario baru", "gunakan umpan balik teman dengan kriteria keberhasilan jelas", "kumpulkan refleksi singkat tentang hal yang belum dipahami"],
+      outcomes: ["siswa mampu menerapkan keterampilan secara mandiri", "siswa mampu menjelaskan alasan suatu metode berhasil", "siswa mampu mengenali kapan strategi tidak sesuai", "siswa mampu memberikan bukti atas keputusannya", "siswa mampu menerapkan pembelajaran di luar contoh awal", "siswa mampu menentukan langkah belajar berikutnya"]
+    }
+  };
+
   function createDomainIdeas({ request, theme, medium, count, domain }) {
     const profile = domainProfiles[domain];
-    const brief = normalize([request, theme].join(" "));
-    const indonesian = ["buat", "bisnis", "usaha", "pelanggan", "belajar", "pembelajaran", "konten", "permainan", "teknologi", "siswa", "guru", "pasar", "pengguna"].some(w => brief.includes(w));
+    const indonesian = detectOutputLanguage(request, theme, medium) === "Indonesian";
+    const localized = indonesian ? domainLocalization[domain] : null;
+    const pool = key => localized?.[key] || profile[key];
     const seed = createRandom([request, theme, medium, domain, count].join("|"));
     const used = new Set();
     const pick = (pool, i) => {
@@ -692,50 +757,50 @@ function createMcpServer() {
     };
     const ideas = [];
     for (let i = 0; i < count; i++) {
-      const item = { number: i + 1, domain: profile.label, concept_name: pick(profile.names, i) };
+      const item = { number: i + 1, domain: localized?.label || profile.label, concept_name: pick(pool("names"), i) };
       if (domain === "business") Object.assign(item, {
-        customer_problem: pick(profile.problems, i),
-        target_audience: pick(profile.audiences, i),
-        value_proposition: pick(profile.values, i),
-        revenue_model: pick(profile.models, i),
-        validation_experiment: pick(profile.tests, i),
-        key_risk: pick(profile.risks, i)
+        customer_problem: pick(pool("problems"), i),
+        target_audience: pick(pool("audiences"), i),
+        value_proposition: pick(pool("values"), i),
+        revenue_model: pick(pool("models"), i),
+        validation_experiment: pick(pool("tests"), i),
+        key_risk: pick(pool("risks"), i)
       });
       if (domain === "technology") Object.assign(item, {
-        user_problem: pick(profile.problems, i),
-        target_users: pick(profile.audiences, i),
-        core_value: pick(profile.values, i),
-        core_features: [pick(profile.features, i), pick(profile.features, i + 2)],
-        differentiation: pick(profile.differentiators, i),
-        mvp_scope: pick(profile.mvps, i),
-        technical_challenge: pick(profile.challenges, i)
+        user_problem: pick(pool("problems"), i),
+        target_users: pick(pool("audiences"), i),
+        core_value: pick(pool("values"), i),
+        core_features: [pick(pool("features"), i), pick(pool("features"), i + 2)],
+        differentiation: pick(pool("differentiators"), i),
+        mvp_scope: pick(pool("mvps"), i),
+        technical_challenge: pick(pool("challenges"), i)
       });
       if (domain === "game") Object.assign(item, {
-        player_role: pick(profile.players, i),
-        core_loop: pick(profile.loops, i),
-        player_objective: pick(profile.goals, i),
-        signature_mechanic: pick(profile.mechanics, i),
-        design_challenge: pick(profile.challenges, i),
-        platform: medium || "Platform-independent"
+        player_role: pick(pool("players"), i),
+        core_loop: pick(pool("loops"), i),
+        player_objective: pick(pool("goals"), i),
+        signature_mechanic: pick(pool("mechanics"), i),
+        design_challenge: pick(pool("challenges"), i),
+        platform: medium || (indonesian ? "Lintas platform" : "Platform-independent")
       });
       if (domain === "content") Object.assign(item, {
-        target_audience: pick(profile.audiences, i),
+        target_audience: pick(pool("audiences"), i),
         audience_promise: pick(profile.promises, i),
         format: pick(profile.formats, i),
-        opening_hook: pick(profile.hooks, i),
-        call_to_action: pick(profile.actions, i),
-        distribution_note: medium || "Choose a platform based on audience behavior."
+        opening_hook: pick(pool("hooks"), i),
+        call_to_action: pick(pool("actions"), i),
+        distribution_note: medium || (indonesian ? "Pilih platform berdasarkan kebiasaan audiens." : "Choose a platform based on audience behavior.")
       });
       if (domain === "education") Object.assign(item, {
-        learner_profile: pick(profile.learners, i),
-        learning_objective: pick(profile.objectives, i),
-        teaching_method: pick(profile.methods, i),
-        learning_activity: pick(profile.activities, i),
-        assessment: pick(profile.assessments, i),
-        expected_outcome: pick(profile.outcomes, i)
+        learner_profile: pick(pool("learners"), i),
+        learning_objective: pick(pool("objectives"), i),
+        teaching_method: pick(pool("methods"), i),
+        learning_activity: pick(pool("activities"), i),
+        assessment: pick(pool("assessments"), i),
+        expected_outcome: pick(pool("outcomes"), i)
       });
       item.context = String(theme || request || "Open exploration");
-      item.development_note = "Treat this as a starting hypothesis: adapt it to the real audience, constraints and evidence before implementation.";
+      item.development_note = indonesian ? "Anggap konsep ini sebagai hipotesis awal. Sesuaikan dengan kebutuhan audiens, batasan nyata, dan hasil validasi sebelum diterapkan." : "Treat this as a starting hypothesis: adapt it to the real audience, constraints and evidence before implementation.";
       ideas.push(item);
     }
     return ideas;
@@ -982,6 +1047,7 @@ function createMcpServer() {
             generation_method: "Intent-aware domain routing with domain-specific concept structures and deterministic variation",
             request,
             detected_domain: detectDomain(request, theme, medium, domain),
+            output_language: detectOutputLanguage(request, theme, medium),
             total_ideas: ideas.length,
             ideas
           }, null, 2)
