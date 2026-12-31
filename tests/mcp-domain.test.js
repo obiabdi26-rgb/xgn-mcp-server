@@ -177,3 +177,24 @@ test("unknown routes and unsupported HTTP methods are rejected", async () => {
   assert.equal(unsupported.status, 405);
 });
 
+
+test("Indonesian story generation localizes narrative fields and genre labels", async () => {
+  const output = await generate("story", "Tolong buat cerita fantasi tentang persahabatan dan petualangan");
+  assert.equal(output.output_language, "Indonesian");
+  assert.equal(output.detected_domain, "story");
+  for (const idea of output.ideas) {
+    assert.match(idea.genre, /Fantasi|Petualangan/);
+    assert.match(idea.premise, /berusaha|Namun|Hambatan utamanya/);
+    assert.match(idea.atmosphere, /suasana khas/);
+    assert.match(idea.creative_approach, /penceritaan|perkembangan|pengungkapan|pilihan moral|petualangan|ketegangan|pembangunan|perpaduan/);
+    assert.match(idea.development_direction, /Kembangkan akibat dari pilihan karakter/);
+    assert.match(idea.medium_development_note, /Sesuaikan penyampaian cerita/);
+    assert.doesNotMatch(idea.premise, /seeks to|However|The main obstacle/i);
+  }
+});
+
+test("Indonesian story localization also works for plain-language requests", async () => {
+  const output = await generate("story", "Saya ingin mengembangkan cerita tentang keluarga dan kehidupan di desa");
+  assert.equal(output.output_language, "Indonesian");
+  assert.ok(output.ideas.every(idea => /berusaha/.test(idea.premise) && /Fantasi|Fiksi Ilmiah|Horor|Misteri|Petualangan|Romansa|Komedi|Aksi/.test(idea.genre)));
+});
