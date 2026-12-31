@@ -62,6 +62,10 @@ function createMcpServer() {
         capabilities: [
           "Universal idea generation",
           "Concept quality evaluation",
+          "Constraint-aware creative brief handling",
+          "Genre-specific narrative generation",
+          "Batch diversity validation",
+          "Required-element and exclusion controls",
           "Genre and subgenre exploration",
           "Genre blending",
           "Concept development",
@@ -90,6 +94,8 @@ function createMcpServer() {
           "Every concept must have a distinctive identity.",
           "Explore varied themes, conflicts, settings and emotional tones.",
           "Avoid repetitive concepts and predictable formulas.",
+          "Preserve explicit required details and respect excluded elements.",
+          "Validate title, hook and conflict uniqueness within each generated batch.",
           "Support single genres, blended genres and genre-free concepts.",
           "Characters must have motivations, flaws and meaningful relationships.",
           "Stories need meaningful conflicts and development.",
@@ -1048,7 +1054,7 @@ function createMcpServer() {
 
   server.tool(
     "xgn_generate_ideas",
-    "Generate structured concepts across business, technology, games, content, education and storytelling. Routes requests to domain-specific fields and supports genre-aware narrative development.",
+    "Generate structured concepts across business, technology, games, content, education and storytelling. Story generation supports genre-specific profiles, required brief elements, exclusions, reproducible seeds and batch diversity checks.",
     {
       request: z.string().max(4000).optional().describe("Creative request, story premise, characters, actions or project objective. Maximum 4000 characters."),
       genre: z.string().max(120).optional().describe("Primary story genre or genre combination. Maximum 120 characters."),
@@ -1097,7 +1103,8 @@ function createMcpServer() {
             batch_validation: {
               unique_titles: new Set(ideas.map(idea => normalize(idea.title_seed || idea.concept_name))).size === ideas.length,
               unique_hooks: ideas.every(idea => idea.distinctive_story_hook) ? new Set(ideas.map(idea => normalize(idea.distinctive_story_hook))).size === ideas.length : null,
-              required_elements_preserved: ideas.every(idea => idea.validation?.required_elements_present !== false)
+              required_elements_preserved: ideas.every(idea => idea.validation?.required_elements_present !== false),
+              excluded_terms_absent: ideas.every(idea => idea.validation?.excluded_terms_absent !== false)
             },
             ideas
           }, null, 2)
