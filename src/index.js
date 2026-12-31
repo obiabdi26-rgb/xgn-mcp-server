@@ -3,7 +3,27 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
 
-const XGN_VERSION = "0.7.0";
+const XGN_VERSION = "0.8.0";
+
+async function exceedsBodyLimit(request, limit) {
+  const body = request.clone().body;
+  if (!body) return false;
+  const reader = body.getReader();
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) return false;
+      size += value.byteLength;
+      if (size > limit) {
+        reader.cancel().catch(() => {});
+        return true;
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
 
 function createMcpServer() {
   const server = new McpServer({
@@ -1095,11 +1115,11 @@ function createMcpServer() {
     "xgn_generate_ideas",
     "Generate structured concepts across business, technology, games, content, education and storytelling. Routes requests to domain-specific fields and supports genre-aware narrative development.",
     {
-      request: z.string().optional().describe("Creative request, story premise, characters, actions or project objective."),
-      genre: z.string().optional().describe("Story genre, subgenre or genre combination. Mainly applies to storytelling requests."),
-      theme: z.string().optional().describe("Theme, subject, problem area or creative direction."),
-      medium: z.string().optional().describe("Any target medium, format or production type."),
-      domain: z.string().optional().describe("Optional domain: business, technology, game, content, education or story. Automatically inferred when omitted."),
+      request: z.string().max(4000).optional().describe("Creative request, story premise, characters, actions or project objective. Maximum 4000 characters."),
+      genre: z.string().max(120).optional().describe("Story genre, subgenre or genre combination. Mainly applies to storytelling requests. Maximum 120 characters."),
+      theme: z.string().max(500).optional().describe("Theme, subject, problem area or creative direction. Maximum 500 characters."),
+      medium: z.string().max(120).optional().describe("Any target medium, format or production type. Maximum 120 characters."),
+      domain: z.string().max(40).optional().describe("Optional domain: business, technology, game, content, education or story. Automatically inferred when omitted. Maximum 40 characters."),
       count: z.number().int().min(1).max(10).default(5).describe("Number of concepts, from 1 to 10.")
     },
     async ({ request = "", genre, theme, medium, domain, count = 5 }) => {
@@ -1146,15 +1166,57 @@ export default {
         version: XGN_VERSION,
         endpoint: "/mcp",
         capabilities: 6
+      }, {
+        headers: {
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff",
+          "Referrer-Policy": "no-referrer"
+        }
       });
     }
 
     if (url.pathname !== "/mcp") {
-      return new Response("Not Found", { status: 404 });
+      return new Response("Not Found", {
+        status: 404,
+        headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" }
+      });
     }
 
     if (!["POST", "GET", "DELETE"].includes(request.method)) {
-      return new Response("Method Not Allowed", { status: 405 });
+      return new Response("Method Not Allowed", {
+        status: 405,
+        headers: {
+          Allow: "GET, POST, DELETE",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        }
+      });
+    }
+
+    if (request.method === "POST") {
+      const contentType = request.headers.get("content-type") || "";
+      if (!contentType.toLowerCase().includes("application/json")) {
+        return new Response("Unsupported Media Type: POST requests must use application/json.", {
+          status: 415,
+          headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" }
+        });
+      }
+
+      const declaredLength = Number(request.headers.get("content-length") || 0);
+      if (declaredLength > 65536) {
+        return new Response("Payload Too Large: maximum request size is 65536 bytes.", {
+          status: 413,
+          headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" }
+        });
+      }
+
+      const bodyTooLarge = await exceedsBodyLimit(request, 65536);
+      if (bodyTooLarge) {
+        return new Response("Payload Too Large: maximum request size is 65536 bytes.", {
+          status: 413,
+          headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" }
+        });
+      }
     }
 
     const server = createMcpServer();
@@ -1166,6 +1228,15 @@ export default {
 
     await server.connect(transport);
 
-    return transport.handleRequest(request);
+    const response = await transport.handleRequest(request);
+    const headers = new Headers(response.headers);
+    headers.set("Cache-Control", "no-store");
+    headers.set("X-Content-Type-Options", "nosniff");
+    headers.set("Referrer-Policy", "no-referrer");
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers
+    });
   }
 };
