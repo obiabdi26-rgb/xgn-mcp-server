@@ -679,7 +679,7 @@ function createMcpServer() {
   function createDomainIdeas({ request, theme, medium, count, domain }) {
     const profile = domainProfiles[domain];
     const brief = normalize([request, theme].join(" "));
-    const indonesian = /[\\u00C0-\\u024F]/.test(brief) || ["buat", "bisnis", "usaha", "pelanggan", "belajar", "konten", "permainan", "teknologi"].some(w => brief.includes(w));
+    const indonesian = ["buat", "bisnis", "usaha", "pelanggan", "belajar", "pembelajaran", "konten", "permainan", "teknologi", "siswa", "guru", "pasar", "pengguna"].some(w => brief.includes(w));
     const seed = createRandom([request, theme, medium, domain, count].join("|"));
     const used = new Set();
     const pick = (pool, i) => {
@@ -952,11 +952,11 @@ function createMcpServer() {
 
   server.tool(
     "xgn_generate_ideas",
-    "Generate structured creative concepts using XGN's independent internal engine. Understands creative requests and applies genre-specific worlds, conflicts, characters, atmosphere and story hooks. Supports universal genres, themes, media and story development.",
+    "Generate structured concepts across business, technology, games, content, education and storytelling. Routes requests to domain-specific fields and supports genre-aware narrative development.",
     {
       request: z.string().optional().describe("Creative request, story premise, characters, actions or project objective."),
-      genre: z.string().optional().describe("Any genre, subgenre, genre combination or unrestricted exploration."),
-      theme: z.string().optional().describe("Story theme or subject."),
+      genre: z.string().optional().describe("Story genre, subgenre or genre combination. Mainly applies to storytelling requests."),
+      theme: z.string().optional().describe("Theme, subject, problem area or creative direction."),
       medium: z.string().optional().describe("Any target medium, format or production type."),
       domain: z.string().optional().describe("Optional domain: business, technology, game, content, education or story. Automatically inferred when omitted."),
       count: z.number().int().min(1).max(10).default(5).describe("Number of concepts, from 1 to 10.")
@@ -981,6 +981,7 @@ function createMcpServer() {
             external_ai_required: false,
             generation_method: "Intent-aware domain routing with domain-specific concept structures and deterministic variation",
             request,
+            detected_domain: detectDomain(request, theme, medium, domain),
             total_ideas: ideas.length,
             ideas
           }, null, 2)
