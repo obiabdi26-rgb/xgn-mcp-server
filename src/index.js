@@ -682,7 +682,7 @@ function createMcpServer() {
       "buat", "membuat", "rancang", "merancang", "kembangkan", "mengembangkan",
       "bisnis", "usaha", "pelanggan", "pengguna", "belajar", "pembelajaran",
       "konten", "permainan", "teknologi", "siswa", "guru", "pasar", "aplikasi",
-      "layanan", "cerita", "petualangan", "untuk", "dengan", "yang", "dari",
+      "layanan", "cerita", "petualangan", "eksplorasi", "kooperatif", "lokal", "kerja", "untuk", "dengan", "yang", "dari",
       "dan", "atau", "bagaimana", "saya", "ingin", "tolong", "tentang"
     ];
     return markers.some(word => brief.includes(` ${word} `)) ? "Indonesian" : "English";
