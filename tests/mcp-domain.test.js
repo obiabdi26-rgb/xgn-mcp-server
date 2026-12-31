@@ -100,3 +100,28 @@ for (const item of cases) {
     }
   });
 }
+
+
+const automaticCases = [
+  ["business", "Saya ingin membangun usaha jasa lokal"],
+  ["technology", "Buat aplikasi Android yang tetap berjalan offline"],
+  ["game", "Rancang permainan eksplorasi kooperatif"],
+  ["content", "Buat ide video YouTube Shorts untuk kreator pemula"],
+  ["education", "Susun program pembelajaran untuk siswa"],
+  ["story", "Kembangkan cerita petualangan fantasi"]
+];
+
+for (const [expectedDomain, request] of automaticCases) {
+  test(`automatically detects ${expectedDomain} from the request`, async () => {
+    const output = await generate(undefined, request);
+    assert.equal(output.detected_domain, expectedDomain);
+    assert.equal(output.ideas.length, 2);
+  });
+}
+
+test("unknown explicit domain safely falls back to general generation", async () => {
+  const output = await generate("unknown-domain", "Buat konsep kreatif tentang persahabatan");
+  assert.equal(output.detected_domain, "general");
+  assert.equal(output.ideas.length, 2);
+  assert.ok(output.ideas.every(idea => idea.premise && idea.title_seed));
+});
