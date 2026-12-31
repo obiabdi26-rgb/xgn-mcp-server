@@ -1,6 +1,6 @@
 # XGN Creative Intelligence
 
-**XGN MCP Server — version 0.8.0**
+**XGN MCP Server — version 0.9.0**
 
 An independent, domain-aware creative intelligence engine exposed through the Model Context Protocol (MCP) using Cloudflare Workers and Streamable HTTP.
 
@@ -10,7 +10,7 @@ An independent, domain-aware creative intelligence engine exposed through the Mo
 - Production endpoint: https://xgn-creative-intelligence.obiabdi26.workers.dev/mcp
 - Health endpoint: https://xgn-creative-intelligence.obiabdi26.workers.dev/
 - Protocol: MCP Streamable HTTP
-- Current application release: 0.8.0
+- Current application release: 0.9.0
 
 ## Capabilities
 
@@ -34,6 +34,7 @@ The engine supports automatic domain detection, explicit domain selection, Indon
 | `xgn_story_development_framework` | Returns the story-development workflow. |
 | `xgn_project_architecture` | Describes XGN's project architecture. |
 | `xgn_generate_ideas` | Generates structured concepts for supported domains. |
+| `xgn_orchestrate_project` | Runs a structured four-role project workflow and returns concepts, roadmap, and quality review. |
 
 ### Generate ideas
 
@@ -59,7 +60,7 @@ Example MCP tool arguments:
 }
 ```
 
-## Reliability and request safeguards (0.8.0)
+## Multi-role project orchestration (0.9.0)\n\nThe `xgn_orchestrate_project` tool coordinates four deterministic internal roles: Research Analyst, Creative Director, Project Architect, and Quality Reviewer. It returns concept options, a five-phase roadmap, a quality review, risks, and missing information. This is an internal role-based workflow, not four independently hosted AI agents. The current Worker is stateless and does not persist project memory between calls.\n\n## Reliability and request safeguards (0.9.0)
 
 - Only `POST`, `GET`, and `DELETE` are accepted on `/mcp`.
 - POST requests must use `application/json`.
@@ -96,7 +97,7 @@ Specializations extend the core and do not restrict the supported domains or med
 
 ## Release history
 
-- **0.8.0** — request size and field-length limits, content-type enforcement, security response headers, expanded negative-path tests, and updated documentation.
+- **0.9.0** — structured multi-role project orchestration, execution roadmap, quality review, and expanded live MCP coverage.\n- **0.8.0** — request size and field-length limits, content-type enforcement, security response headers, expanded negative-path tests, and updated documentation.
 - **0.7.0** — domain-aware generation and Indonesian localization.
 - **0.6.0** — blended-genre profiles and diversity-aware generation.
 - **0.5.0** — initial production MCP deployment.

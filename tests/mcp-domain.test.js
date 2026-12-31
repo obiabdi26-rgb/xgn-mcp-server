@@ -84,7 +84,7 @@ const cases = [
 for (const item of cases) {
   test(`MCP generates valid ${item.domain} concepts`, async () => {
     const output = await generate(item.domain, item.request);
-    assert.equal(output.version, "0.8.0");
+    assert.equal(output.version, "0.9.0");
     assert.equal(output.output_language, "Indonesian", `Expected Indonesian output for: ${item.request}`);
     assert.equal(output.detected_domain, item.domain);
     assert.equal(output.total_ideas, 2);
@@ -165,9 +165,9 @@ test("root health endpoint reports the current server version", async () => {
   const body = await response.json();
   assert.equal(body.name, "XGN MCP Server");
   assert.equal(body.status, "running");
-  assert.equal(body.version, "0.8.0");
+  assert.equal(body.version, "0.9.0");
   assert.equal(body.endpoint, "/mcp");
-  assert.equal(body.capabilities, 6);
+  assert.equal(body.capabilities, 7);
 });
 
 test("unknown routes and unsupported HTTP methods are rejected", async () => {
@@ -241,4 +241,31 @@ test("MCP endpoint returns security and no-cache headers", async () => {
   assert.equal(response.headers.get("cache-control"), "no-store");
   assert.equal(response.headers.get("x-content-type-options"), "nosniff");
   assert.equal(response.headers.get("referrer-policy"), "no-referrer");
+});
+
+
+test("XGN multi-role orchestration returns roadmap and quality review", async () => {
+  await rpc({
+    jsonrpc: "2.0", id: 1, method: "initialize",
+    params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "xgn-orchestration-test", version: "1.0.0" } }
+  });
+  const result = await rpc({
+    jsonrpc: "2.0", id: 2, method: "tools/call",
+    params: { name: "xgn_orchestrate_project", arguments: {
+      request: "Buat platform belajar kreatif untuk pelajar sekolah",
+      domain: "education",
+      count: 2
+    } }
+  });
+  assert.equal(result.error, undefined, JSON.stringify(result.error));
+  const raw = result.result?.content?.find(item => item.type === "text")?.text;
+  assert.ok(raw, "Missing orchestration output");
+  const output = JSON.parse(raw);
+  assert.equal(output.version, "0.9.0");
+  assert.equal(output.detected_domain, "education");
+  assert.equal(output.agent_sequence.length, 4);
+  assert.equal(output.concept_options.length, 2);
+  assert.equal(output.execution_roadmap.length, 5);
+  assert.ok(output.quality_review.risks.length >= 1);
+  assert.equal(output.persistence.enabled, false);
 });
