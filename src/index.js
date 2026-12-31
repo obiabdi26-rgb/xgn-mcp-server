@@ -5,6 +5,26 @@ import { z } from "zod";
 
 const XGN_VERSION = "0.8.0";
 
+async function exceedsBodyLimit(request, limit) {
+  const body = request.clone().body;
+  if (!body) return false;
+  const reader = body.getReader();
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) return false;
+      size += value.byteLength;
+      if (size > limit) {
+        await reader.cancel();
+        return true;
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 function createMcpServer() {
   const server = new McpServer({
     name: "xgn-creative-intelligence",
@@ -1146,6 +1166,12 @@ export default {
         version: XGN_VERSION,
         endpoint: "/mcp",
         capabilities: 6
+      }, {
+        headers: {
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff",
+          "Referrer-Policy": "no-referrer"
+        }
       });
     }
 
@@ -1184,8 +1210,8 @@ export default {
         });
       }
 
-      const actualLength = (await request.clone().arrayBuffer()).byteLength;
-      if (actualLength > 65536) {
+      const bodyTooLarge = await exceedsBodyLimit(request, 65536);
+      if (bodyTooLarge) {
         return new Response("Payload Too Large: maximum request size is 65536 bytes.", {
           status: 413,
           headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" }
