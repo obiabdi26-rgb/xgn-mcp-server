@@ -1004,13 +1004,17 @@ function createMcpServer() {
       const obstacle = pickUnique(isIndonesian ? indonesianStoryPools.obstacles : obstacles, used.obstacles, i * 11);
       const approach = pickUnique(isIndonesian ? indonesianStoryPools.approaches : approaches, used.approaches, i * 13);
 
-      const selectedGenre = unrestricted
+      const selectedGenreRaw = unrestricted
         ? genreProfiles.length
           ? genreProfiles[i % genreProfiles.length].name
           : "Unrestricted"
         : genreProfile
           ? genreProfile.name
           : String(genre || "Unrestricted");
+      const genreNamesID = { "Fantasy": "Fantasi", "Science Fiction": "Fiksi Ilmiah", "Horror": "Horor", "Mystery": "Misteri", "Adventure": "Petualangan", "Romance": "Romansa", "Comedy": "Komedi", "Action": "Aksi" };
+      const selectedGenre = isIndonesian
+        ? selectedGenreRaw.split(" + ").map(name => genreNamesID[name] || name).join(" + ")
+        : selectedGenreRaw;
 
       const stakePool = isIndonesian ? indonesianStoryPools.stakes : (genreProfile
         ? genreProfile.stakes
