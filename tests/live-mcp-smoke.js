@@ -18,7 +18,7 @@ const client = new Client({ name: "xgn-production-smoke-test", version: "1.0.0" 
 const transport = new StreamableHTTPClientTransport(new URL(endpoint));
 
 function readText(result, label) {
-  test.equal(result.isError, false, `${label} returned an MCP tool error: ${JSON.stringify(result)}`);
+  test.notEqual(result.isError, true, `${label} returned an MCP tool error: ${JSON.stringify(result)}`);
   const item = result.content?.find(entry => entry.type === "text");
   test.ok(item?.text, `${label} returned no text content`);
   return item.text;
