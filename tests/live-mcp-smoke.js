@@ -11,7 +11,8 @@ const expectedTools = [
   "xgn_creative_principles",
   "xgn_story_development_framework",
   "xgn_project_architecture",
-  "xgn_generate_ideas"
+  "xgn_generate_ideas",
+    "xgn_orchestrate_project"
 ];
 
 const client = new Client({ name: "xgn-production-smoke-test", version: "1.0.0" });
@@ -32,7 +33,7 @@ try {
 
   const status = JSON.parse(readText(await client.callTool({ name: "xgn_status", arguments: {} }), "xgn_status"));
   test.equal(status.status, "operational");
-  test.equal(status.version, "0.8.0");
+  test.equal(status.version, "0.9.0");
 
   for (const name of [
     "list_xgn_capabilities",
@@ -52,7 +53,7 @@ try {
     }
   }), "xgn_generate_ideas"));
 
-  test.equal(generated.version, "0.8.0");
+  test.equal(generated.version, "0.9.0");
   test.equal(generated.detected_domain, "story");
   test.equal(generated.output_language, "Indonesian");
   test.equal(generated.total_ideas, 1);
