@@ -29,3 +29,5 @@ jobs:
         run: npm ci
       - name: Check JavaScript syntax
         run: node --check src/index.js
+      - name: Run MCP domain integration tests
+        run: npm test
