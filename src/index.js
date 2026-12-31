@@ -785,8 +785,8 @@ function createMcpServer() {
       });
       if (domain === "content") Object.assign(item, {
         target_audience: pick(pool("audiences"), i),
-        audience_promise: pick(profile.promises, i),
-        format: pick(profile.formats, i),
+        audience_promise: pick(pool("promises"), i),
+        format: pick(pool("formats"), i),
         opening_hook: pick(pool("hooks"), i),
         call_to_action: pick(pool("actions"), i),
         distribution_note: medium || (indonesian ? "Pilih platform berdasarkan kebiasaan audiens." : "Choose a platform based on audience behavior.")
