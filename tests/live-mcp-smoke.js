@@ -32,7 +32,7 @@ try {
 
   const status = JSON.parse(readText(await client.callTool({ name: "xgn_status", arguments: {} }), "xgn_status"));
   test.equal(status.status, "operational");
-  test.equal(status.version, "0.7.0");
+  test.equal(status.version, "0.8.0");
 
   for (const name of [
     "list_xgn_capabilities",
@@ -52,7 +52,7 @@ try {
     }
   }), "xgn_generate_ideas"));
 
-  test.equal(generated.version, "0.7.0");
+  test.equal(generated.version, "0.8.0");
   test.equal(generated.detected_domain, "story");
   test.equal(generated.output_language, "Indonesian");
   test.equal(generated.total_ideas, 1);
