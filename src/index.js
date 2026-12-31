@@ -611,7 +611,7 @@ function createMcpServer() {
     },
     technology: {
       label: "Technology / Product",
-      keys: ["technology", "teknologi", "app", "application", "software", "platform", "saas", "website", "web", "digital", "ai tool", "automation", "otomasi", "device", "perangkat", "product", "produk"],
+      keys: ["technology", "teknologi", "app", "aplikasi", "application", "software", "platform", "saas", "website", "web", "digital", "ai tool", "automation", "otomasi", "device", "perangkat", "product", "produk", "offline"],
       names: ["Offline-First Field Assistant", "Personal Workflow Mapper", "Accessible Service Dashboard", "Context-Aware Study Companion", "Privacy-First Team Workspace", "Low-Bandwidth Community Platform"],
       problems: ["users lose work when connectivity is unreliable", "important workflows are scattered across disconnected tools", "complex dashboards overwhelm first-time users", "people cannot easily track progress toward a practical goal", "teams repeat manual tasks that could be standardized", "digital services exclude users with limited devices or bandwidth"],
       audiences: ["mobile-first individual users", "small teams and community organizations", "field workers with intermittent connectivity", "beginners learning a complex skill", "local service operators", "organizations with strict privacy needs"],
