@@ -3,7 +3,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
 
-const XGN_VERSION = "0.8.0";
+const XGN_VERSION = "0.9.0";
 
 async function exceedsBodyLimit(request, limit) {
   const body = request.clone().body;
@@ -1152,6 +1152,113 @@ function createMcpServer() {
     }
   );
 
+  server.tool(
+    "xgn_orchestrate_project",
+    "Run a structured multi-role creative workflow: Research Analyst, Creative Director, Project Architect and Quality Reviewer. Produces a project brief, domain concepts, execution roadmap, validation experiments and quality review. This is a deterministic orchestration workflow, not a claim of independent external AI agents.",
+    {
+      request: z.string().min(8).max(4000).describe("Project objective or creative brief, 8 to 4000 characters."),
+      domain: z.string().max(40).optional().describe("business, technology, game, content, education or story; inferred automatically when omitted."),
+      medium: z.string().max(120).optional(),
+      theme: z.string().max(500).optional(),
+      count: z.number().int().min(1).max(5).default(3)
+    },
+    async ({ request, domain, medium, theme, count = 3 }) => {
+      const detectedDomain = detectDomain(request, theme, medium, domain);
+      const language = detectOutputLanguage(request, theme, medium);
+      const indonesian = language === "Indonesian";
+      const ideas = createIdeas({ request, domain, medium, theme, count, genre: undefined });
+      const first = ideas[0] || {};
+      const agents = indonesian ? [
+        {
+          role: "Research Analyst",
+          objective: "Memetakan kebutuhan, audiens, asumsi, dan bukti yang perlu dikumpulkan.",
+          deliverables: ["Hipotesis masalah", "Profil audiens awal", "Pertanyaan riset", "Eksperimen validasi"]
+        },
+        {
+          role: "Creative Director",
+          objective: "Menentukan arah kreatif dan membedakan konsep dari alternatif yang umum.",
+          deliverables: ["Arah kreatif", "Konsep unggulan", "Pembeda utama", "Prinsip pengalaman"]
+        },
+        {
+          role: "Project Architect",
+          objective: "Mengubah konsep menjadi tahapan kerja yang dapat dieksekusi.",
+          deliverables: ["Ruang lingkup MVP", "Tahapan implementasi", "Ketergantungan", "Kriteria penerimaan"]
+        },
+        {
+          role: "Quality Reviewer",
+          objective: "Memeriksa asumsi, risiko, konsistensi, dan kelayakan sebelum eksekusi.",
+          deliverables: ["Daftar risiko", "Kesenjangan informasi", "Pemeriksaan konsistensi", "Syarat lanjut"]
+        }
+      ] : [
+        {
+          role: "Research Analyst",
+          objective: "Map user needs, audiences, assumptions and evidence to collect.",
+          deliverables: ["Problem hypothesis", "Initial audience profile", "Research questions", "Validation experiments"]
+        },
+        {
+          role: "Creative Director",
+          objective: "Set the creative direction and differentiate the concept from generic alternatives.",
+          deliverables: ["Creative direction", "Lead concept", "Primary differentiator", "Experience principles"]
+        },
+        {
+          role: "Project Architect",
+          objective: "Translate the concept into an executable sequence of work.",
+          deliverables: ["MVP scope", "Implementation phases", "Dependencies", "Acceptance criteria"]
+        },
+        {
+          role: "Quality Reviewer",
+          objective: "Review assumptions, risks, consistency and feasibility before execution.",
+          deliverables: ["Risk register", "Information gaps", "Consistency review", "Go/no-go criteria"]
+        }
+      ];
+      const roadmap = indonesian ? [
+        { phase: "Discovery", objective: "Validasi masalah, pengguna, dan konteks.", exit_criteria: "Masalah dan audiens didukung bukti awal." },
+        { phase: "Definition", objective: "Pilih konsep, ruang lingkup, dan ukuran keberhasilan.", exit_criteria: "Brief dan MVP disepakati berdasarkan temuan." },
+        { phase: "Prototype", objective: "Bangun representasi terkecil untuk menguji asumsi utama.", exit_criteria: "Uji pengguna menghasilkan temuan yang dapat ditindaklanjuti." },
+        { phase: "Build", objective: "Implementasikan prioritas yang telah divalidasi.", exit_criteria: "Kriteria penerimaan dan pemeriksaan kualitas terpenuhi." },
+        { phase: "Review", objective: "Evaluasi hasil dan tentukan iterasi berikutnya.", exit_criteria: "Keputusan lanjut, ubah arah, atau hentikan didukung data." }
+      ] : [
+        { phase: "Discovery", objective: "Validate the problem, users and context.", exit_criteria: "Problem and audience have initial supporting evidence." },
+        { phase: "Definition", objective: "Select the concept, scope and success measures.", exit_criteria: "Brief and MVP are grounded in findings." },
+        { phase: "Prototype", objective: "Build the smallest representation to test key assumptions.", exit_criteria: "User tests produce actionable findings." },
+        { phase: "Build", objective: "Implement validated priorities.", exit_criteria: "Acceptance criteria and quality checks are met." },
+        { phase: "Review", objective: "Evaluate outcomes and choose the next iteration.", exit_criteria: "Continue, pivot or stop based on evidence." }
+      ];
+      const review = indonesian ? {
+        strengths: ["Tujuan proyek telah diterjemahkan menjadi konsep terstruktur.", "Alur kerja memiliki tahapan dan kriteria keluar."],
+        risks: ["Kebutuhan pengguna belum dibuktikan melalui riset nyata.", "Estimasi biaya, waktu, dan sumber daya belum diverifikasi."],
+        missing_information: ["Profil pengguna prioritas", "Batasan anggaran dan waktu", "Ukuran keberhasilan yang terukur"],
+        recommendation: "Lanjutkan ke Discovery; jangan menganggap hipotesis sebagai fakta sebelum divalidasi."
+      } : {
+        strengths: ["The objective has been translated into structured concepts.", "The workflow has phases and exit criteria."],
+        risks: ["User needs have not yet been proven through real research.", "Cost, schedule and resource estimates remain unverified."],
+        missing_information: ["Priority user profile", "Budget and schedule constraints", "Measurable success criteria"],
+        recommendation: "Proceed to Discovery; do not treat hypotheses as facts until validated."
+      };
+      return {
+        content: [{
+          type: "text",
+          text: JSON.stringify({
+            system: "XGN Universal Creative Intelligence",
+            version: XGN_VERSION,
+            workflow: "XGN Multi-Role Project Orchestration",
+            orchestration_mode: "deterministic-internal-role-pipeline",
+            external_ai_required: false,
+            output_language: language,
+            detected_domain: detectedDomain,
+            project_brief: { objective: request, theme: theme || null, medium: medium || null },
+            agent_sequence: agents,
+            concept_options: ideas,
+            recommended_direction: first,
+            execution_roadmap: roadmap,
+            quality_review: review,
+            persistence: { enabled: false, note: indonesian ? "Sesi ini tidak menyimpan memori proyek secara persisten. Simpan hasil di sistem proyek eksternal untuk melanjutkan pekerjaan." : "This stateless service does not persist project memory. Store outputs in an external project system to resume later." }
+          }, null, 2)
+        }]
+      };
+    }
+  );
+
   return server;
 }
 
@@ -1165,7 +1272,7 @@ export default {
         status: "running",
         version: XGN_VERSION,
         endpoint: "/mcp",
-        capabilities: 6
+        capabilities: 7
       }, {
         headers: {
           "Cache-Control": "no-store",
