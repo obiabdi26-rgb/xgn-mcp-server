@@ -679,10 +679,6 @@ function createMcpServer() {
   function createDomainIdeas({ request, theme, medium, count, domain }) {
     const profile = domainProfiles[domain];
     const brief = normalize([request, theme].join(" "));
-    const detectedDomain = detectDomain(request, theme, medium, domain);
-    if (domainProfiles[detectedDomain]) {
-      return createDomainIdeas({ request, theme, medium, count, domain: detectedDomain });
-    }
     const indonesian = /[\\u00C0-\\u024F]/.test(brief) || ["buat", "bisnis", "usaha", "pelanggan", "belajar", "konten", "permainan", "teknologi"].some(w => brief.includes(w));
     const seed = createRandom([request, theme, medium, domain, count].join("|"));
     const used = new Set();
@@ -746,6 +742,10 @@ function createMcpServer() {
   }
 
   function createIdeas({ request, genre, theme, medium, count, domain }) {
+    const detectedDomain = detectDomain(request, theme, medium, domain);
+    if (domainProfiles[detectedDomain]) {
+      return createDomainIdeas({ request, theme, medium, count, domain: detectedDomain });
+    }
     const requestText = normalize(request);
     const themeText = normalize(theme);
     const genreText = normalize(genre);
