@@ -1,0 +1,102 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker from "../src/index.js";
+
+const endpoint = "https://xgn-test.local/mcp";
+
+async function rpc(body) {
+  const response = await worker.fetch(new Request(endpoint, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream"
+    },
+    body: JSON.stringify(body)
+  }));
+  const raw = await response.text();
+  assert.equal(response.status, 200, `MCP HTTP status: ${response.status}; body: ${raw}`);
+  if (response.headers.get("content-type")?.includes("text/event-stream")) {
+    const data = raw.split("\n").find(line => line.startsWith("data:"));
+    assert.ok(data, `No MCP data event: ${raw}`);
+    return JSON.parse(data.slice(5).trim());
+  }
+  return JSON.parse(raw);
+}
+
+async function generate(domain, request) {
+  await rpc({
+    jsonrpc: "2.0",
+    id: 1,
+    method: "initialize",
+    params: {
+      protocolVersion: "2025-03-26",
+      capabilities: {},
+      clientInfo: { name: "xgn-domain-test", version: "1.0.0" }
+    }
+  });
+  const result = await rpc({
+    jsonrpc: "2.0",
+    id: 2,
+    method: "tools/call",
+    params: {
+      name: "xgn_generate_ideas",
+      arguments: { domain, request, count: 2 }
+    }
+  });
+  assert.equal(result.error, undefined, JSON.stringify(result.error));
+  const text = result.result?.content?.find(item => item.type === "text")?.text;
+  assert.ok(text, `Missing tool text result: ${JSON.stringify(result)}`);
+  return JSON.parse(text);
+}
+
+const cases = [
+  {
+    domain: "business",
+    request: "Ide bisnis layanan perbaikan lokal",
+    required: ["customer_problem", "target_audience", "value_proposition", "revenue_model", "validation_experiment", "key_risk"]
+  },
+  {
+    domain: "technology",
+    request: "Aplikasi Android untuk kerja offline",
+    required: ["user_problem", "target_users", "core_value", "core_features", "differentiation", "mvp_scope", "technical_challenge"]
+  },
+  {
+    domain: "game",
+    request: "Game eksplorasi kooperatif",
+    required: ["player_role", "core_loop", "player_objective", "signature_mechanic", "design_challenge", "platform"]
+  },
+  {
+    domain: "content",
+    request: "Konten video edukatif pendek",
+    required: ["target_audience", "audience_promise", "format", "opening_hook", "call_to_action", "distribution_note"]
+  },
+  {
+    domain: "education",
+    request: "Program pembelajaran berbasis proyek",
+    required: ["learner_profile", "learning_objective", "teaching_method", "learning_activity", "assessment", "expected_outcome"]
+  },
+  {
+    domain: "story",
+    request: "Cerita petualangan fantasi tentang persahabatan"
+  }
+];
+
+for (const item of cases) {
+  test(`MCP generates valid ${item.domain} concepts`, async () => {
+    const output = await generate(item.domain, item.request);
+    assert.equal(output.version, "0.7.0");
+    assert.equal(output.detected_domain, item.domain);
+    assert.equal(output.total_ideas, 2);
+    assert.equal(output.ideas.length, 2);
+    for (const idea of output.ideas) {
+      assert.equal(typeof idea, "object");
+      assert.ok(Object.keys(idea).length > 5);
+      for (const field of item.required || []) {
+        assert.ok(idea[field], `Missing ${field} in ${item.domain} idea`);
+      }
+    }
+    if (item.domain === "story") {
+      assert.ok(output.ideas.every(idea => idea.premise && idea.genre && idea.title_seed));
+    }
+  });
+}
