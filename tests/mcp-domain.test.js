@@ -92,7 +92,13 @@ for (const item of cases) {
     for (const idea of output.ideas) {
       assert.equal(typeof idea, "object");
       assert.ok(Object.keys(idea).length > 5);
-      assert.match(idea.development_note, /Anggap konsep ini sebagai hipotesis awal/);
+      if (item.domain === "story") {
+        assert.ok(idea.medium_development_note, "Missing story medium development guidance");
+        assert.ok(idea.development_direction, "Missing story development direction");
+        assert.match(idea.development_direction, /Kembangkan akibat dari pilihan karakter/);
+      } else {
+        assert.match(idea.development_note, /Anggap konsep ini sebagai hipotesis awal/);
+      }
       for (const field of item.required || []) {
         assert.ok(idea[field], `Missing ${field} in ${item.domain} idea`);
       }
