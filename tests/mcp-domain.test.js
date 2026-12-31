@@ -134,3 +134,46 @@ test("unknown explicit domain safely falls back to general generation", async ()
   assert.equal(output.ideas.length, 2);
   assert.ok(output.ideas.every(idea => idea.premise && idea.title_seed));
 });
+
+const englishCases = [
+  ["business", "Create a local repair service business"],
+  ["technology", "Build an offline Android application"],
+  ["game", "Design a cooperative exploration game"],
+  ["content", "Create short educational YouTube videos"],
+  ["education", "Design a project-based learning program"],
+  ["story", "Develop a fantasy adventure story about friendship"]
+];
+
+for (const [domain, request] of englishCases) {
+  test(`preserves English output for ${domain} requests`, async () => {
+    const output = await generate(domain, request);
+    assert.equal(output.detected_domain, domain);
+    assert.equal(output.output_language, "English");
+    assert.equal(output.ideas.length, 2);
+    if (domain === "story") {
+      assert.ok(output.ideas.every(idea => idea.premise && idea.development_direction));
+      assert.match(output.ideas[0].development_direction, /Explore the consequences/);
+    } else {
+      assert.match(output.ideas[0].development_note, /Treat this as a starting hypothesis/);
+    }
+  });
+}
+
+test("root health endpoint reports the current server version", async () => {
+  const response = await worker.fetch(new Request("https://xgn-test.local/"));
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.name, "XGN MCP Server");
+  assert.equal(body.status, "running");
+  assert.equal(body.version, "0.7.0");
+  assert.equal(body.endpoint, "/mcp");
+  assert.equal(body.capabilities, 6);
+});
+
+test("unknown routes and unsupported HTTP methods are rejected", async () => {
+  const missing = await worker.fetch(new Request("https://xgn-test.local/not-found"));
+  assert.equal(missing.status, 404);
+  const unsupported = await worker.fetch(new Request("https://xgn-test.local/mcp", { method: "PUT" }));
+  assert.equal(unsupported.status, 405);
+});
+
