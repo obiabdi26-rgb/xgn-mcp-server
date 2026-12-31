@@ -3,7 +3,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
 
-const XGN_VERSION = "0.6.0";
+const XGN_VERSION = "0.7.0";
 
 function createMcpServer() {
   const server = new McpServer({
@@ -51,7 +51,8 @@ function createMcpServer() {
           "Project planning",
           "Cross-medium adaptation",
           "Request understanding",
-          "Genre-aware creative reasoning"
+          "Genre-aware creative reasoning",
+          "Domain-aware business, technology, game, content and education concepts"
         ],
         architecture: "XGN remains independent and is not restricted to a particular genre, medium or external AI provider."
       }, null, 2)
@@ -594,7 +595,157 @@ function createMcpServer() {
     };
   }
 
-  function createIdeas({ request, genre, theme, medium, count }) {
+
+  // XGN 0.7.0 - Domain-aware universal creative engine.
+  const domainProfiles = {
+    business: {
+      label: "Business",
+      keys: ["business", "bisnis", "usaha", "startup", "revenue", "pendapatan", "customer", "pelanggan", "market", "pasar", "brand", "jualan", "sales", "marketing", "monetize"],
+      names: ["Community Repair Membership", "Local Discovery Marketplace", "Skill Exchange Network", "Circular Refill Service", "Micro-Learning Subscription", "Neighborhood Logistics Hub"],
+      problems: ["small businesses struggle to reach repeat customers", "people cannot easily compare trustworthy local services", "useful skills remain disconnected from nearby demand", "customers want convenient options with less waste", "independent creators lack predictable income", "local suppliers face inefficient last-mile distribution"],
+      audiences: ["price-conscious local households", "independent shops and service providers", "busy professionals in growing cities", "students and early-career workers", "small teams with limited operating budgets", "communities seeking practical sustainable options"],
+      values: ["save time through a trusted, simple workflow", "reduce recurring costs while improving reliability", "make specialist services easier to discover and compare", "turn unused capacity into measurable value", "build repeat engagement through transparent benefits", "connect fragmented providers with verified demand"],
+      models: ["monthly membership with tiered benefits", "transaction fee on completed orders", "business subscription for workflow tools", "commission plus optional premium placement", "pay-per-use with bundled service plans", "B2B licensing for partner organizations"],
+      tests: ["interview 15 target customers and test willingness to pay", "run a two-week manual pilot with 10 providers", "publish a landing page and measure qualified sign-ups", "pre-sell a limited founding-member package", "compare conversion across two pricing offers", "test repeat usage with a small cohort"],
+      risks: ["low repeat purchase frequency", "high customer acquisition costs", "uneven service quality across providers", "weak willingness to pay", "operational complexity during growth", "incumbents copying the core offer"]
+    },
+    technology: {
+      label: "Technology / Product",
+      keys: ["technology", "teknologi", "app", "application", "software", "platform", "saas", "website", "web", "digital", "ai tool", "automation", "otomasi", "device", "perangkat", "product", "produk"],
+      names: ["Offline-First Field Assistant", "Personal Workflow Mapper", "Accessible Service Dashboard", "Context-Aware Study Companion", "Privacy-First Team Workspace", "Low-Bandwidth Community Platform"],
+      problems: ["users lose work when connectivity is unreliable", "important workflows are scattered across disconnected tools", "complex dashboards overwhelm first-time users", "people cannot easily track progress toward a practical goal", "teams repeat manual tasks that could be standardized", "digital services exclude users with limited devices or bandwidth"],
+      audiences: ["mobile-first individual users", "small teams and community organizations", "field workers with intermittent connectivity", "beginners learning a complex skill", "local service operators", "organizations with strict privacy needs"],
+      values: ["complete core tasks with fewer steps", "work reliably on low-end devices and weak networks", "make progress and next actions immediately clear", "reduce repetitive work without removing human control", "protect user data with transparent controls", "support accessible use across skill levels"],
+      features: ["offline drafts with safe background synchronization", "a guided workflow with reusable templates", "role-based views and a clear activity history", "progress tracking with actionable recommendations", "automated reminders with user-controlled rules", "low-data mode and accessible navigation"],
+      differentiators: ["designed for low-bandwidth Android use", "transparent automation that users can override", "simple onboarding for non-technical users", "privacy-first data minimization", "modular features that work independently", "local-language and accessibility support"],
+      mvps: ["one core workflow, local storage and export", "a responsive mobile prototype with three essential screens", "manual-assisted pilot before full automation", "single-user version with measurable task completion", "basic dashboard using sample data and clear permissions", "one integration and a reliable fallback path"],
+      challenges: ["data synchronization and conflict resolution", "security and permission boundaries", "performance on entry-level devices", "reliable operation under intermittent connectivity", "maintainable architecture as features expand", "clear error recovery and user feedback"]
+    },
+    game: {
+      label: "Game Design",
+      keys: ["game", "gaming", "permainan", "roblox", "minecraft", "mobile game", "video game", "gameplay", "level design"],
+      names: ["Echo Cartographer", "Borrowed Gravity", "Last Lantern Crew", "Tiny City, Big Systems", "Signal Garden", "The Moving Archive"],
+      players: ["a team of explorers coordinating under pressure", "a builder balancing limited resources", "a courier navigating a changing world", "a group solving asymmetric information puzzles", "a survivor adapting to evolving environmental rules", "a strategist managing a growing settlement"],
+      loops: ["explore, collect clues, combine tools, unlock a route", "plan a build, allocate resources, test, improve", "coordinate roles, complete an objective, earn upgrades", "read changing patterns, make a choice, adapt the level", "trade resources, manage risk, expand a shared base", "discover a rule, exploit it creatively, face a harder variation"],
+      mechanics: ["players can temporarily alter one world rule at a cost", "each role sees different information and must communicate", "the environment rearranges based on team decisions", "tools have multiple uses rather than one fixed purpose", "progression unlocks new strategies instead of only stronger stats", "cooperation changes the available paths and endings"],
+      goals: ["reach a safe destination before the environment resets", "restore a network of disconnected settlements", "complete a sequence of increasingly complex contracts", "discover why the world reacts to player choices", "build a functioning community with scarce resources", "solve a shared mystery through exploration"],
+      challenges: ["prevent one strategy from dominating", "teach mechanics without lengthy tutorials", "balance cooperation and individual agency", "keep sessions engaging at different skill levels", "make failure informative rather than frustrating", "support replayability without repetitive grinding"]
+    },
+    content: {
+      label: "Content / Marketing",
+      keys: ["content", "konten", "youtube", "tiktok", "instagram", "reels", "shorts", "video", "campaign", "kampanye", "social media", "media sosial", "creator", "creator economy", "copywriting"],
+      names: ["One-Minute Myth Check", "Build It in Public", "The Everyday Experiment", "Before You Buy", "Small Change Challenge", "Behind the Useful Thing"],
+      audiences: ["curious beginners who want clear explanations", "busy viewers looking for practical takeaways", "buyers comparing realistic options", "young creators learning through examples", "local communities interested in useful stories", "professionals seeking concise updates"],
+      promises: ["understand one confusing topic in under a minute", "see a real process from first attempt to result", "make a more informed decision using evidence", "learn one practical action viewers can try today", "discover the hidden trade-off behind a popular claim", "follow a measurable challenge with transparent results"],
+      formats: ["short demonstration with a before-and-after payoff", "three-part myth, evidence, and takeaway sequence", "field test with a clear scorecard", "mini case study told through one concrete example", "audience challenge with weekly progress updates", "expert explanation paired with a simple visual analogy"],
+      hooks: ["Start with a surprising result, then reveal the test.", "Show the common mistake before explaining the fix.", "Ask a specific question the audience already faces.", "Compare two approaches using the same real-world task.", "Reveal the constraint that changes the obvious answer.", "Open with the final outcome and rewind the process."],
+      actions: ["invite viewers to try the method and report results", "ask one focused question to guide the next episode", "direct viewers to a practical checklist", "encourage saving and sharing with someone facing the problem", "invite a comparison request for the next test", "send interested viewers to a detailed follow-up"]
+    },
+    education: {
+      label: "Education",
+      keys: ["education", "edukasi", "educational", "belajar", "pembelajaran", "teaching", "mengajar", "lesson", "pelajaran", "course", "kursus", "training", "pelatihan", "student", "siswa", "murid", "teacher", "guru"],
+      names: ["Learn by Building", "Explain It Three Ways", "Mistake Detective", "Real-World Mission", "Peer Teaching Lab", "Progress Quest"],
+      learners: ["beginners with little prior knowledge", "students who learn best by doing", "mixed-ability classroom groups", "independent mobile learners", "adult learners applying a workplace skill", "students who need confidence through small wins"],
+      objectives: ["apply a concept to solve a realistic problem", "explain an idea clearly in their own words", "identify and correct common misconceptions", "compare strategies and justify a choice", "create a working artifact that demonstrates understanding", "transfer a skill to an unfamiliar situation"],
+      methods: ["guided project with checkpoints and reflection", "worked example followed by a gradually harder challenge", "peer explanation with rotating teaching roles", "scenario-based problem solving and discussion", "retrieval practice spaced across short sessions", "hands-on experiment with prediction and evidence"],
+      activities: ["build a simple artifact and explain each decision", "sort examples and non-examples, then defend the categories", "diagnose a deliberately flawed solution", "solve a local real-world challenge in small teams", "teach the concept using a drawing or analogy", "revise an initial answer after receiving new evidence"],
+      assessments: ["score a practical demonstration against a short rubric", "use an exit question requiring explanation, not recall alone", "compare first and revised attempts", "ask learners to apply the concept to a new scenario", "use peer feedback with explicit success criteria", "collect a short reflection identifying remaining uncertainty"],
+      outcomes: ["learners can independently apply the skill", "learners can explain why a method works", "learners can recognize when a strategy is unsuitable", "learners can give evidence for their decisions", "learners can transfer learning beyond the original example", "learners can identify their next learning step"]
+    }
+  };
+
+  function detectDomain(request, theme, medium, explicitDomain) {
+    const explicit = normalize(explicitDomain);
+    if (explicit) {
+      const aliases = {
+        business: "business", bisnis: "business", startup: "business",
+        technology: "technology", tech: "technology", product: "technology", teknologi: "technology",
+        game: "game", gaming: "game", permainan: "game",
+        content: "content", marketing: "content", konten: "content",
+        education: "education", educational: "education", edukasi: "education",
+        story: "story", film: "story", fiction: "story", cerita: "story"
+      };
+      return aliases[explicit] || explicit;
+    }
+    const text = normalize([request, theme, medium].join(" "));
+    const order = ["business", "technology", "game", "content", "education"];
+    for (const key of order) {
+      if (domainProfiles[key].keys.some(word => text.includes(word))) return key;
+    }
+    if (["film", "novel", "comic", "animation", "theatre", "story", "cerita", "script", "screenplay"].some(word => text.includes(word))) return "story";
+    return "general";
+  }
+
+  function createDomainIdeas({ request, theme, medium, count, domain }) {
+    const profile = domainProfiles[domain];
+    const brief = normalize([request, theme].join(" "));
+    const detectedDomain = detectDomain(request, theme, medium, domain);
+    if (domainProfiles[detectedDomain]) {
+      return createDomainIdeas({ request, theme, medium, count, domain: detectedDomain });
+    }
+    const indonesian = /[\\u00C0-\\u024F]/.test(brief) || ["buat", "bisnis", "usaha", "pelanggan", "belajar", "konten", "permainan", "teknologi"].some(w => brief.includes(w));
+    const seed = createRandom([request, theme, medium, domain, count].join("|"));
+    const used = new Set();
+    const pick = (pool, i) => {
+      const start = seed(pool.length);
+      for (let j = 0; j < pool.length; j++) {
+        const item = pool[(start + i + j) % pool.length];
+        if (!used.has(item)) { used.add(item); return item; }
+      }
+      return pool[(start + i) % pool.length];
+    };
+    const ideas = [];
+    for (let i = 0; i < count; i++) {
+      const item = { number: i + 1, domain: profile.label, concept_name: pick(profile.names, i) };
+      if (domain === "business") Object.assign(item, {
+        customer_problem: pick(profile.problems, i),
+        target_audience: pick(profile.audiences, i),
+        value_proposition: pick(profile.values, i),
+        revenue_model: pick(profile.models, i),
+        validation_experiment: pick(profile.tests, i),
+        key_risk: pick(profile.risks, i)
+      });
+      if (domain === "technology") Object.assign(item, {
+        user_problem: pick(profile.problems, i),
+        target_users: pick(profile.audiences, i),
+        core_value: pick(profile.values, i),
+        core_features: [pick(profile.features, i), pick(profile.features, i + 2)],
+        differentiation: pick(profile.differentiators, i),
+        mvp_scope: pick(profile.mvps, i),
+        technical_challenge: pick(profile.challenges, i)
+      });
+      if (domain === "game") Object.assign(item, {
+        player_role: pick(profile.players, i),
+        core_loop: pick(profile.loops, i),
+        player_objective: pick(profile.goals, i),
+        signature_mechanic: pick(profile.mechanics, i),
+        design_challenge: pick(profile.challenges, i),
+        platform: medium || "Platform-independent"
+      });
+      if (domain === "content") Object.assign(item, {
+        target_audience: pick(profile.audiences, i),
+        audience_promise: pick(profile.promises, i),
+        format: pick(profile.formats, i),
+        opening_hook: pick(profile.hooks, i),
+        call_to_action: pick(profile.actions, i),
+        distribution_note: medium || "Choose a platform based on audience behavior."
+      });
+      if (domain === "education") Object.assign(item, {
+        learner_profile: pick(profile.learners, i),
+        learning_objective: pick(profile.objectives, i),
+        teaching_method: pick(profile.methods, i),
+        learning_activity: pick(profile.activities, i),
+        assessment: pick(profile.assessments, i),
+        expected_outcome: pick(profile.outcomes, i)
+      });
+      item.context = String(theme || request || "Open exploration");
+      item.development_note = "Treat this as a starting hypothesis: adapt it to the real audience, constraints and evidence before implementation.";
+      ideas.push(item);
+    }
+    return ideas;
+  }
+
+  function createIdeas({ request, genre, theme, medium, count, domain }) {
     const requestText = normalize(request);
     const themeText = normalize(theme);
     const genreText = normalize(genre);
@@ -807,15 +958,17 @@ function createMcpServer() {
       genre: z.string().optional().describe("Any genre, subgenre, genre combination or unrestricted exploration."),
       theme: z.string().optional().describe("Story theme or subject."),
       medium: z.string().optional().describe("Any target medium, format or production type."),
+      domain: z.string().optional().describe("Optional domain: business, technology, game, content, education or story. Automatically inferred when omitted."),
       count: z.number().int().min(1).max(10).default(5).describe("Number of concepts, from 1 to 10.")
     },
-    async ({ request = "", genre, theme, medium, count = 5 }) => {
+    async ({ request = "", genre, theme, medium, domain, count = 5 }) => {
       const ideas = createIdeas({
         request,
         genre,
         theme,
         medium,
-        count
+        count,
+        domain
       });
 
       return {
@@ -823,10 +976,10 @@ function createMcpServer() {
           type: "text",
           text: JSON.stringify({
             system: "XGN Universal Creative Intelligence",
-            engine: "XGN Request Understanding and Genre-Aware Creative Engine",
+            engine: "XGN Universal Request Understanding and Domain-Aware Creative Engine",
             version: XGN_VERSION,
             external_ai_required: false,
-            generation_method: "Request-aware blended-genre construction with deterministic structural diversity",
+            generation_method: "Intent-aware domain routing with domain-specific concept structures and deterministic variation",
             request,
             total_ideas: ideas.length,
             ideas
