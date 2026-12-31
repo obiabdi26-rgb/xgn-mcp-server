@@ -818,12 +818,84 @@ function createMcpServer() {
 
     const brief = normalize([request, theme].join(" "));
 
-    const isIndonesian = containsAny(brief, [
-      "persahabatan", "keluarga", "cerita", "buat",
-      "sekolah", "kehidupan", "perjuangan", "cinta",
-      "teman", "masyarakat", "pahlawan", "dunia",
-      "petualangan", "kerajaan", "makhluk"
-    ]);
+    const isIndonesian = detectOutputLanguage(request, theme, medium) === "Indonesian";
+
+    const indonesianStoryPools = {
+      "conflicts": [
+        "Ambisi pribadi menimbulkan ketegangan antara kebebasan individu dan tanggung jawab bersama.",
+        "Kesempatan tak terduga membuat seseorang mempertanyakan keyakinan yang selama ini dipegang.",
+        "Keputusan kecil membawa dampak besar bagi seluruh komunitas.",
+        "Dua orang dengan cara berbeda harus bekerja menuju tujuan yang sama.",
+        "Janji lama kembali menjadi penting ketika keadaan berubah.",
+        "Tradisi baru menantang nilai-nilai yang telah lama dijaga masyarakat.",
+        "Seseorang menyadari bahwa mencapai tujuan mungkin menuntut pengorbanan besar.",
+        "Peristiwa aneh mengungkap perbedaan pandangan tentang kebenaran yang sama."
+      ],
+      "settings": [
+        "lingkungan kecil yang saling mengenal",
+        "pasar umum yang ramai",
+        "permukiman pesisir terpencil",
+        "bengkel mandiri yang sederhana",
+        "kelompok pengembara",
+        "pulau yang belum dikenal",
+        "kota kecil yang berubah dengan cepat",
+        "kerajaan fiktif yang menyimpan rahasia"
+      ],
+      "roles": [
+        "pendatang baru yang belum berpengalaman tetapi pantang menyerah",
+        "tokoh terpandang yang menyimpan keraguan besar",
+        "pemikir praktis dengan impian ambisius",
+        "orang kreatif dari luar kelompok yang mempertanyakan aturan",
+        "sahabat setia yang berjuang menghadapi ambisi pribadi",
+        "pemimpin yang enggan tampil di depan",
+        "seseorang yang berusaha memperbaiki hubungan yang rusak",
+        "pengamat pendiam yang melihat hal-hal yang luput dari orang lain"
+      ],
+      "motivations": [
+        "mendapatkan kepercayaan orang-orang yang meragukannya",
+        "melindungi sesuatu yang berarti tanpa mengendalikan orang lain",
+        "membuktikan bahwa pendekatan berbeda dapat berhasil",
+        "memperbaiki hubungan yang rusak akibat keputusan masa lalu",
+        "menemukan tempat untuk benar-benar merasa diterima",
+        "mencapai tujuan pribadi tanpa mengkhianati nilai-nilainya",
+        "memahami alasan orang-orang terdekat memiliki pandangan berbeda",
+        "menciptakan kesempatan bagi mereka yang sering diabaikan"
+      ],
+      "obstacles": [
+        "sumber daya terbatas dan prioritas yang saling bertentangan",
+        "kesalahpahaman yang tidak seorang pun berani membahas",
+        "tradisi yang dianggap tidak boleh diubah",
+        "pesaing dengan pandangan masuk akal tetapi berlawanan",
+        "hilangnya kepercayaan di antara orang-orang yang saling membutuhkan",
+        "dampak tak terduga dari keputusan sebelumnya",
+        "perbedaan pandangan tentang keadilan dan keberhasilan",
+        "tekanan untuk segera memilih tanpa informasi yang cukup"
+      ],
+      "approaches": [
+        "perkembangan emosi yang berpusat pada karakter",
+        "pengungkapan bertahap yang mengubah sudut pandang",
+        "pilihan moral dengan konsekuensi bagi banyak karakter",
+        "penceritaan yang berfokus pada hubungan antartokoh",
+        "petualangan yang dibentuk oleh penjelajahan dan kerja sama",
+        "ketegangan psikologis yang tumbuh dari ketidakpastian",
+        "pembangunan dunia melalui tradisi dan perilaku",
+        "perpaduan humor, konflik, dan pertumbuhan emosi"
+      ],
+      "hooks": [
+        "Sebuah detail kecil mengubah makna seluruh kejadian.",
+        "Tokoh utama menemukan bahwa solusi paling jelas justru menciptakan masalah lebih besar.",
+        "Sekutu tak terduga menantang keyakinan tokoh utama.",
+        "Hubungan tersembunyi mengubah arah konflik utama."
+      ],
+      "stakes": [
+        "masa depan hubungan yang sangat berarti",
+        "kelangsungan sebuah proyek bersama",
+        "kepercayaan seluruh anggota masyarakat",
+        "kesempatan pribadi yang telah lama dinantikan",
+        "kebebasan untuk memilih masa depan berbeda",
+        "kesempatan memperbaiki kesalahan masa lalu"
+      ]
+    };
 
     const random = createRandom(
       [request, genre, theme, medium, count].join("|")
@@ -909,28 +981,28 @@ function createMcpServer() {
         ? matchingDomains[i % matchingDomains.length]
         : null;
 
-      const conflictPool = genreProfile
+      const conflictPool = isIndonesian ? indonesianStoryPools.conflicts : (genreProfile
         ? genreProfile.conflicts
         : domain
           ? domain.conflicts
-          : generalConflicts;
+          : generalConflicts);
 
-      const settingPool = genreProfile
+      const settingPool = isIndonesian ? indonesianStoryPools.settings : (genreProfile
         ? genreProfile.settings
         : domain
           ? domain.settings
-          : generalSettings;
+          : generalSettings);
 
-      const rolePool = genreProfile
+      const rolePool = isIndonesian ? indonesianStoryPools.roles : (genreProfile
         ? genreProfile.roles
-        : characterRoles;
+        : characterRoles);
 
       const conflict = pickUnique(conflictPool, used.conflicts, i * 2);
       const setting = pickUnique(settingPool, used.settings, i * 3);
       const character = pickUnique(rolePool, used.roles, i * 5);
-      const motivation = pickUnique(motivations, used.motivations, i * 7);
-      const obstacle = pickUnique(obstacles, used.obstacles, i * 11);
-      const approach = pickUnique(approaches, used.approaches, i * 13);
+      const motivation = pickUnique(isIndonesian ? indonesianStoryPools.motivations : motivations, used.motivations, i * 7);
+      const obstacle = pickUnique(isIndonesian ? indonesianStoryPools.obstacles : obstacles, used.obstacles, i * 11);
+      const approach = pickUnique(isIndonesian ? indonesianStoryPools.approaches : approaches, used.approaches, i * 13);
 
       const selectedGenre = unrestricted
         ? genreProfiles.length
@@ -940,7 +1012,7 @@ function createMcpServer() {
           ? genreProfile.name
           : String(genre || "Unrestricted");
 
-      const stakePool = genreProfile
+      const stakePool = isIndonesian ? indonesianStoryPools.stakes : (genreProfile
         ? genreProfile.stakes
         : [
             "the future of an important relationship",
@@ -949,7 +1021,7 @@ function createMcpServer() {
             "a long-awaited personal opportunity",
             "the freedom to choose a different future",
             "the chance to correct an earlier mistake"
-          ];
+          ]);
 
       const stake = pickUnique(stakePool, used.stakes, i * 17);
 
@@ -970,18 +1042,18 @@ function createMcpServer() {
         mediumText.includes(key)
       );
 
-      const atmosphere = genreProfile
+      const atmosphere = isIndonesian ? "suasana khas yang dibentuk oleh karakter, latar, dan konflik utama" : (genreProfile
         ? genreProfile.atmosphere
-        : "a distinctive atmosphere shaped by the characters, setting and central conflict";
+        : "a distinctive atmosphere shaped by the characters, setting and central conflict");
 
-      const hookPool = genreProfile
+      const hookPool = isIndonesian ? indonesianStoryPools.hooks : (genreProfile
         ? genreProfile.hooks
         : [
             "A seemingly minor detail changes the meaning of the entire situation.",
             "The protagonist discovers that the obvious solution creates a larger problem.",
             "An unexpected ally challenges the protagonist's assumptions.",
             "A hidden connection transforms the central conflict."
-          ];
+          ]);
       const distinctiveHook = pickUnique(hookPool, used.hooks, i * 19);
       const title = pickUnique(titlePool, used.titles, i * 23);
 
@@ -1000,9 +1072,9 @@ function createMcpServer() {
         stakes: stake,
         premise: uniquePremise,
         creative_approach: approach,
-        medium: String(medium || "Any suitable medium"),
+        medium: String(medium || (isIndonesian ? "Media yang paling sesuai" : "Any suitable medium")),
         medium_development_note: mediumKey
-          ? mediumNotes[mediumKey]
+          ? (isIndonesian ? "Sesuaikan adegan, dialog, dan ritme cerita dengan karakteristik media yang dipilih." : mediumNotes[mediumKey])
           : (isIndonesian
             ? "Sesuaikan penyampaian cerita dengan karakteristik dan kemungkinan kreatif medium yang dipilih."
             : "Adapt the storytelling to the creative possibilities and characteristics of the selected medium."),
