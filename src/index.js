@@ -957,7 +957,7 @@ function createMcpServer() {
     const random = createRandom(String(seed || [request, genreList.join("|"), theme, medium, count].join("|")));
     const excluded = exclude.map(normalize).filter(Boolean);
     const anchors = [...new Set([...extractBriefElements(request), ...constraints, ...must_include].map(value => String(value).trim()).filter(Boolean))].slice(0, 12);
-    const used = { titles: new Set(), hooks: new Set(), threats: new Set(), premises: new Set() };
+    const used = { titles: new Set(), hooks: new Set(), threats: new Set(), premises: new Set(), heroes: new Set(), settings: new Set(), goals: new Set(), stakes: new Set() };
 
     function pickUnique(items, usedSet, index) {
       const available = items.filter(item => !excluded.some(term => normalize(item).includes(term)));
@@ -981,15 +981,15 @@ function createMcpServer() {
         return isIndonesian ? profile[key] : profile[key + "En"];
       };
       const title = pickUnique(field("titles"), used.titles, i);
-      const protagonist = pickUnique(field("heroes"), new Set(), i);
-      const setting = pickUnique(field("settings"), new Set(), i + 1);
-      const goal = pickUnique(field("goals"), new Set(), i + 2);
+      const protagonist = pickUnique(field("heroes"), used.heroes, i);
+      const setting = pickUnique(field("settings"), used.settings, i + 1);
+      const goal = pickUnique(field("goals"), used.goals, i + 2);
       const threat = pickUnique(field("threats"), used.threats, i);
       const hook = pickUnique(field("hooks"), used.hooks, i);
-      const stake = pickUnique(field("stakes"), new Set(), i + 3);
+      const stake = pickUnique(field("stakes"), used.stakes, i + 3);
       const obstacle = isIndonesian
-        ? "petunjuk penting hanya tersedia ketika tokoh mengambil risiko dan mempercayai sekutunya"
-        : "the key evidence is available only when the protagonist takes a risk and trusts an ally";
+        ? "jalan keluar menuntut tokoh menghadapi langsung akibat dari ancaman: " + threat
+        : "the only way forward requires confronting the consequences of the threat: " + threat;
       const approach = isIndonesian
         ? "eskalasi sebab-akibat yang spesifik pada genre, dengan pilihan karakter yang mengubah keadaan"
         : "genre-specific cause-and-effect escalation driven by consequential character choices";
@@ -1045,7 +1045,6 @@ function createMcpServer() {
     return createStoryIdeas({ request, genre, genres, theme, medium, count, constraints, exclude, must_include, seed });
   }
 
-  export { createIdeas };
 
   server.tool(
     "xgn_generate_ideas",
