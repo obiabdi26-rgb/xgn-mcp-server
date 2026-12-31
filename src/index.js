@@ -16,7 +16,7 @@ async function exceedsBodyLimit(request, limit) {
       if (done) return false;
       size += value.byteLength;
       if (size > limit) {
-        await reader.cancel();
+        reader.cancel().catch(() => {});
         return true;
       }
     }
