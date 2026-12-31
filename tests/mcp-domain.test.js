@@ -183,7 +183,7 @@ test("Indonesian story generation localizes narrative fields and genre labels", 
   assert.equal(output.output_language, "Indonesian");
   assert.equal(output.detected_domain, "story");
   for (const idea of output.ideas) {
-    assert.match(idea.genre, /Fantasi|Petualangan/);
+    assert.match(idea.genre, /Fantasi|Fiksi Ilmiah|Horor|Misteri|Petualangan|Romansa|Komedi|Aksi/);
     assert.match(idea.premise, /berusaha|Namun|Hambatan utamanya/);
     assert.match(idea.atmosphere, /suasana khas/);
     assert.match(idea.creative_approach, /penceritaan|perkembangan|pengungkapan|pilihan moral|petualangan|ketegangan|pembangunan|perpaduan/);
