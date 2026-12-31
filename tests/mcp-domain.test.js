@@ -84,7 +84,7 @@ const cases = [
 for (const item of cases) {
   test(`MCP generates valid ${item.domain} concepts`, async () => {
     const output = await generate(item.domain, item.request);
-    assert.equal(output.version, "0.7.0");
+    assert.equal(output.version, "0.8.0");
     assert.equal(output.output_language, "Indonesian", `Expected Indonesian output for: ${item.request}`);
     assert.equal(output.detected_domain, item.domain);
     assert.equal(output.total_ideas, 2);
@@ -165,7 +165,7 @@ test("root health endpoint reports the current server version", async () => {
   const body = await response.json();
   assert.equal(body.name, "XGN MCP Server");
   assert.equal(body.status, "running");
-  assert.equal(body.version, "0.7.0");
+  assert.equal(body.version, "0.8.0");
   assert.equal(body.endpoint, "/mcp");
   assert.equal(body.capabilities, 6);
 });
@@ -197,4 +197,48 @@ test("Indonesian story localization also works for plain-language requests", asy
   const output = await generate("story", "Saya ingin mengembangkan cerita tentang keluarga dan kehidupan di desa");
   assert.equal(output.output_language, "Indonesian");
   assert.ok(output.ideas.every(idea => /berusaha/.test(idea.premise) && /Fantasi|Fiksi Ilmiah|Horor|Misteri|Petualangan|Romansa|Komedi|Aksi/.test(idea.genre)));
+});
+
+
+test("MCP endpoint rejects non-JSON POST content types", async () => {
+  const response = await worker.fetch(new Request(endpoint, {
+    method: "POST",
+    headers: { "content-type": "text/plain" },
+    body: "not-json"
+  }));
+  assert.equal(response.status, 415);
+  assert.match(await response.text(), /application\/json/);
+});
+
+test("MCP endpoint rejects request bodies larger than 64 KiB", async () => {
+  const response = await worker.fetch(new Request(endpoint, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ padding: "x".repeat(65540) })
+  }));
+  assert.equal(response.status, 413);
+});
+
+test("MCP endpoint returns security and no-cache headers", async () => {
+  const response = await worker.fetch(new Request(endpoint, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream"
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: {
+        protocolVersion: "2025-03-26",
+        capabilities: {},
+        clientInfo: { name: "xgn-security-test", version: "1.0.0" }
+      }
+    })
+  }));
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(response.headers.get("referrer-policy"), "no-referrer");
 });
