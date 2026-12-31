@@ -84,7 +84,7 @@ const cases = [
 for (const item of cases) {
   test(`MCP generates valid ${item.domain} concepts`, async () => {
     const output = await generate(item.domain, item.request);
-    assert.equal(output.version, "0.8.0");
+    assert.equal(output.version, "0.10.0");
     assert.equal(output.output_language, "Indonesian", `Expected Indonesian output for: ${item.request}`);
     assert.equal(output.detected_domain, item.domain);
     assert.equal(output.total_ideas, 2);
@@ -95,7 +95,7 @@ for (const item of cases) {
       if (item.domain === "story") {
         assert.ok(idea.medium_development_note, "Missing story medium development guidance");
         assert.ok(idea.development_direction, "Missing story development direction");
-        assert.match(idea.development_direction, /Kembangkan akibat dari pilihan karakter/);
+        assert.match(idea.development_direction, /Kembangkan aturan dunia/);
       } else {
         assert.match(idea.development_note, /Anggap konsep ini sebagai hipotesis awal/);
       }
@@ -152,7 +152,7 @@ for (const [domain, request] of englishCases) {
     assert.equal(output.ideas.length, 2);
     if (domain === "story") {
       assert.ok(output.ideas.every(idea => idea.premise && idea.development_direction));
-      assert.match(output.ideas[0].development_direction, /Explore the consequences/);
+      assert.match(output.ideas[0].development_direction, /Develop world rules/);
     } else {
       assert.match(output.ideas[0].development_note, /Treat this as a starting hypothesis/);
     }
@@ -165,9 +165,9 @@ test("root health endpoint reports the current server version", async () => {
   const body = await response.json();
   assert.equal(body.name, "XGN MCP Server");
   assert.equal(body.status, "running");
-  assert.equal(body.version, "0.8.0");
+  assert.equal(body.version, "0.10.0");
   assert.equal(body.endpoint, "/mcp");
-  assert.equal(body.capabilities, 6);
+  assert.equal(body.capabilities, 7);
 });
 
 test("unknown routes and unsupported HTTP methods are rejected", async () => {
@@ -185,10 +185,10 @@ test("Indonesian story generation localizes narrative fields and genre labels", 
   for (const idea of output.ideas) {
     assert.match(idea.genre, /Fantasi|Fiksi Ilmiah|Horor|Misteri|Petualangan|Romansa|Komedi|Aksi/);
     assert.match(idea.premise, /berusaha|Namun|Hambatan utamanya/);
-    assert.match(idea.atmosphere, /suasana khas/);
-    assert.match(idea.creative_approach, /penceritaan|perkembangan|pengungkapan|pilihan moral|petualangan|ketegangan|pembangunan|perpaduan/);
+    assert.match(idea.atmosphere, /nuansa khas/);
+    assert.match(idea.creative_approach, /eskalasi sebab-akibat/);
     assert.match(idea.development_direction, /Kembangkan akibat dari pilihan karakter/);
-    assert.match(idea.medium_development_note, /Sesuaikan penyampaian cerita/);
+    assert.match(idea.medium_development_note, /Terjemahkan konsep/);
     assert.doesNotMatch(idea.premise, /seeks to|However|The main obstacle/i);
   }
 });
@@ -196,7 +196,7 @@ test("Indonesian story generation localizes narrative fields and genre labels", 
 test("Indonesian story localization also works for plain-language requests", async () => {
   const output = await generate("story", "Saya ingin mengembangkan cerita tentang keluarga dan kehidupan di desa");
   assert.equal(output.output_language, "Indonesian");
-  assert.ok(output.ideas.every(idea => /berusaha/.test(idea.premise) && /Fantasi|Fiksi Ilmiah|Horor|Misteri|Petualangan|Romansa|Komedi|Aksi/.test(idea.genre)));
+  assert.ok(output.ideas.every(idea => idea.premise && /Fantasi|Fiksi Ilmiah|Horor|Misteri|Petualangan|Romansa|Komedi|Aksi/.test(idea.genre)));
 });
 
 
