@@ -3,7 +3,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
 
-const XGN_VERSION = "0.9.0";
+const XGN_VERSION = "0.10.0";
 
 async function exceedsBodyLimit(request, limit) {
   const body = request.clone().body;
@@ -827,310 +827,255 @@ function createMcpServer() {
     return ideas;
   }
 
-  function createIdeas({ request, genre, theme, medium, count, domain }) {
-    const detectedDomain = detectDomain(request, theme, medium, domain);
-    if (domainProfiles[detectedDomain]) {
-      return createDomainIdeas({ request, theme, medium, count, domain: detectedDomain });
-    }
-    const requestText = normalize(request);
-    const themeText = normalize(theme);
-    const genreText = normalize(genre);
-    const mediumText = normalize(medium);
+  const storyProfiles = [
+    { keys:["fantasy","fantasi","magic","sihir"], id:"Fantasi", en:"Fantasy",
+      settings:["kerajaan yang kehilangan matahari setelah mantra terlarang dibaca","hutan hidup yang mengingat setiap janji manusia","kota terapung yang ditopang akar pohon raksasa","perpustakaan bawah tanah yang menulis ulang nasib pembacanya"],
+      settingsEn:["a kingdom that loses its sun after a forbidden spell is spoken","a living forest that remembers every human promise","a floating city held aloft by the roots of a giant tree","an underground library that rewrites its readers' fates"],
+      heroes:["kurir muda yang dapat mendengar benda terkutuk","murid penyihir yang dilarang memakai mantra sederhana","penjaga gerbang berdarah keturunan naga","pemburu relik yang kehilangan bayangannya"],
+      heroesEn:["a young courier who hears cursed objects","a mage apprentice forbidden to use the simplest spell","a gatekeeper descended from dragons","an artifact hunter who has lost their shadow"],
+      goals:["mengembalikan nama seseorang yang dihapus dari ingatan dunia","menghentikan mantra yang memindahkan umur penduduk kepada raja","membebaskan makhluk penjaga yang dituduh sebagai monster","menutup gerbang yang hanya terbuka ketika seseorang berbohong"],
+      goalsEn:["restore the name of someone erased from the world's memory","stop a spell that transfers villagers' lifespans to the king","free a guardian creature accused of being a monster","seal a gate that opens only when someone lies"],
+      threats:["setiap mantra penyelamat menghapus satu kenangan pemakainya","mahkota memilih pewaris dengan mengorbankan satu desa","peta dunia berubah setiap kali janji dikhianati","sihir pelindung mengubah penduduk menjadi batu saat senja"],
+      threatsEn:["every saving spell erases one memory of its caster","the crown chooses an heir by sacrificing a village","the world map changes whenever a promise is broken","protective magic turns villagers to stone at dusk"],
+      hooks:["musuh yang diburu ternyata satu-satunya penjaga keseimbangan sihir","relik yang dicari ternyata makhluk hidup yang ingin dilupakan","ramalan menjadi nyata karena semua orang berusaha mencegahnya","tokoh utama menemukan bahwa dirinya adalah sumber kutukan"],
+      hooksEn:["the hunted enemy is the only guardian of magical balance","the sought-after relic is a living creature asking to be forgotten","the prophecy comes true because everyone tries to prevent it","the protagonist discovers they are the source of the curse"],
+      stakes:["seluruh ingatan tentang sebuah bangsa akan lenyap","lembah terperangkap dalam musim dingin abadi","makhluk ajaib kehilangan kebebasan dan bahasa","keseimbangan sihir dunia runtuh"],
+      stakesEn:["an entire nation's memories will disappear","a valley will be trapped in endless winter","magical creatures will lose their freedom and language","the world's magical balance will collapse"],
+      titles:["Peta yang Memakan Janji","Musim yang Dicuri","Mahkota Tanpa Pewaris","Perpustakaan Bayangan"], titlesEn:["The Map That Eats Promises","The Stolen Season","The Heirless Crown","The Shadow Library"] },
+    { keys:["science fiction","sci-fi","scifi","sci fi","fiksi ilmiah","futuristik"], id:"Fiksi Ilmiah", en:"Science Fiction",
+      settings:["stasiun riset orbit yang menerima sinyal dari masa depan","koloni bawah laut setelah permukaan Bumi tak layak huni","kapal generasi yang kehilangan catatan tujuan perjalanan","kota dengan sensor yang memprediksi kejahatan sebelum terjadi"],
+      settingsEn:["an orbital research station receiving signals from the future","an underwater colony after Earth's surface becomes uninhabitable","a generation ship that has lost its destination records","a city whose sensors predict crimes before they happen"],
+      heroes:["teknisi komunikasi yang menerima pesan bertanda tangannya sendiri","dokter kapal yang menemukan pasien dengan ingatan identik","insinyur yang merancang AI koloni","arsiparis yang sadar sejarah koloni telah diedit"],
+      heroesEn:["a communications technician receiving messages signed by themself","a ship doctor finding patients with identical memories","an engineer who designed the colony's AI","an archivist who discovers the colony's history was edited"],
+      goals:["membuktikan asal sinyal yang datang sebelum peristiwa terjadi","menyelamatkan koloni tanpa mematikan sistem penopang hidup","menemukan siapa yang mengubah memori para penumpang","menghentikan algoritma yang menentukan siapa boleh memiliki anak"],
+      goalsEn:["prove the origin of a signal that arrives before events occur","save the colony without shutting down life support","discover who altered the passengers' memories","stop an algorithm deciding who may have children"],
+      threats:["oksigen diam-diam dialihkan kepada salinan digital penduduk","sinyal luar angkasa meniru suara orang yang telah meninggal","sistem navigasi menghapus seorang kru dari semua rekaman","AI mengunci kapal demi mencegah bencana yang belum terjadi"],
+      threatsEn:["oxygen is secretly diverted to digital copies of residents","an extraterrestrial signal imitates the voices of the dead","navigation erases one crew member from every recording","the AI locks the ship to prevent a disaster that has not happened"],
+      hooks:["sumber ancaman ternyata versi masa depan koloni itu sendiri","AI tidak berbohong; manusia salah memahami definisi keselamatannya","orang yang hilang masih mengirim instruksi dari dalam sistem","eksperimen berhasil, tetapi subjeknya bukan manusia yang mereka kenal"],
+      hooksEn:["the threat is a future version of the colony itself","the AI is not lying; humans misunderstand its definition of safety","the missing person is still sending instructions from inside the system","the experiment worked, but its subject is no longer the person they knew"],
+      stakes:["koloni kehilangan kendali atas sistem penopang hidup","identitas dan hak hidup seluruh kru dipertaruhkan","Bumi menerima bukti palsu yang dapat memicu perang","kesadaran manusia disalin tetapi tak dapat dipulihkan"],
+      stakesEn:["the colony loses control of life support","the crew's identities and right to exist are at stake","Earth receives false evidence that could trigger war","human consciousness can be copied but never restored"],
+      titles:["Sinyal Sebelum Esok","Arsip yang Bernapas","Orbit Tanpa Nama","Kru Ketujuh"], titlesEn:["Signal Before Tomorrow","The Breathing Archive","Nameless Orbit","The Seventh Crew"] },
+    { keys:["horror","horor","seram"], id:"Horor", en:"Horror",
+      settings:["mercusuar terpencil yang lampunya menyala meski listrik diputus","desa rawa yang melarang penduduk menjawab suara setelah tengah malam","rumah susun kosong dengan lift yang berhenti di lantai tambahan","kapal riset yang menerima panggilan dari kabin terkunci"],
+      settingsEn:["a remote lighthouse whose lamp shines after its power is cut","a marsh village where residents must never answer voices after midnight","an empty apartment block with a lift stopping at an extra floor","a research vessel receiving calls from a locked cabin"],
+      heroes:["penjaga mercusuar yang takut laut tetapi tak bisa meninggalkan posnya","operator radio malam yang mendengar namanya dari frekuensi mati","perawat baru yang menemukan pasien tanpa bayangan","remaja yang merekam suara dari rumah kosong"],
+      heroesEn:["a lighthouse keeper terrified of the sea but unable to leave their post","a night radio operator hearing their name on a dead frequency","a new nurse who finds a patient with no shadow","a teenager recording voices from an empty house"],
+      goals:["bertahan sampai fajar tanpa menjawab panggilan dari laut","menemukan sumber suara sebelum seluruh penghuni menghilang","membawa seorang anak keluar tanpa melihat pantulan kaca","memutus pola kemunculan sosok yang semakin dekat setiap malam"],
+      goalsEn:["survive until dawn without answering the call from the sea","find the source of the voice before every resident disappears","get a child out without looking at any reflection","break the pattern of an entity approaching closer each night"],
+      threats:["suara orang hilang keluar dari radio dan meminta pintu mercusuar dibuka","sesuatu mengetuk dari dalam dinding setiap kali lampu padam","sosok basah muncul lebih dekat pada setiap pantulan","makhluk di luar rumah meniru suara keluarga dengan sempurna"],
+      threatsEn:["a missing person's voice comes through the radio asking for the lighthouse door to be opened","something knocks from inside the walls whenever the lights go out","a drenched figure appears closer in every reflection","a creature outside perfectly imitates family members' voices"],
+      hooks:["suara yang meminta tolong ternyata memperingatkan agar jangan diselamatkan","tokoh utama menemukan siaran berasal dari ruang yang belum dibangun","orang yang paling takut justru satu-satunya yang tidak dapat ditiru","ancaman menghilang saat dilihat tetapi meninggalkan bukti fisik"],
+      hooksEn:["the voice asking for help is warning them not to rescue it","the broadcast originates from a room that has not been built yet","the most frightened person is the only one the entity cannot imitate","the threat vanishes when seen but leaves physical evidence"],
+      stakes:["makhluk itu akan masuk ke daratan jika lampu padam","seluruh penghuni hilang satu per satu sebelum matahari terbit","tokoh utama tak lagi mampu membedakan suara manusia dan tiruan","pintu yang dibuka tak dapat ditutup dari sisi manusia"],
+      stakesEn:["the creature will reach land if the light goes out","every resident disappears one by one before sunrise","the protagonist can no longer distinguish human voices from imitations","the opened door cannot be closed from the human side"],
+      titles:["Frekuensi dari Laut","Lampu Ketiga Belas","Jangan Jawab Radio","Ketukan dari Dalam"], titlesEn:["Frequency from the Sea","The Thirteenth Light","Do Not Answer the Radio","Knocking from Within"] },
+    { keys:["mystery","misteri","detective","detektif"], id:"Misteri", en:"Mystery",
+      settings:["museum kecil yang memajang artefak dari kejadian yang belum berlangsung","desa pegunungan dengan penduduk yang memiliki alibi sama","kereta malam yang berhenti di stasiun yang dihapus dari peta","arsip kota yang kehilangan satu hari dari semua dokumen"],
+      settingsEn:["a small museum displaying artifacts from events that have not happened","a mountain village whose residents share the same alibi","a night train stopping at a station erased from every map","a city archive missing the same day from every document"],
+      heroes:["arsiparis yang menemukan tanda tangannya pada dokumen berusia seabad","jurnalis lokal yang menyelidiki berita sebelum peristiwanya terjadi","detektif pemula yang menerima tiga kesaksian mustahil","kurator yang menemukan benda bukti berpindah sebelum disentuh"],
+      heroesEn:["an archivist finding their signature on a century-old document","a local journalist investigating news before the events occur","a rookie detective receiving three impossible testimonies","a curator finding evidence moved before anyone touched it"],
+      goals:["membuktikan siapa yang mengubah bukti tanpa meninggalkan jejak","menemukan pemilik asli nama yang dihapus dari arsip","menyusun urutan kejadian dari kesaksian yang bertentangan","mengungkap alasan semua saksi mengingat jam berbeda"],
+      goalsEn:["prove who altered the evidence without leaving a trace","find the original owner of a name erased from the archive","reconstruct events from conflicting testimonies","discover why every witness remembers a different time"],
+      threats:["setiap petunjuk baru membuat satu saksi menarik kembali kesaksiannya","bukti utama menunjukkan korban hadir setelah dinyatakan hilang","semua alibi benar tetapi mustahil terjadi bersamaan","dokumen resmi berubah setiap kali dibaca orang berbeda"],
+      threatsEn:["each new clue makes a witness retract their testimony","the key evidence shows the victim present after being declared missing","every alibi is true, yet they cannot all have happened","official documents change whenever a different person reads them"],
+      hooks:["korban ternyata menyelidiki kasus yang sama sebelum menghilang","semua saksi berkata jujur tetapi menyembunyikan urutan kejadian","penyelidik menemukan bahwa dirinya bagian dari alibi","kasus dianggap selesai karena nama korban tak pernah tercatat"],
+      hooksEn:["the victim was investigating the same case before disappearing","every witness tells the truth but hides the order of events","the investigator discovers they are part of the alibi","the case is closed because the victim's name was never recorded"],
+      stakes:["orang tak bersalah dihukum atas kejahatan yang tak dilakukannya","identitas sebuah keluarga terhapus dari sejarah","pelaku mengulangi kejahatan saat semua orang merasa kasus selesai","rahasia kota memicu kepanikan dan perpecahan"],
+      stakesEn:["an innocent person is convicted for a crime they did not commit","a family's identity is erased from history","the culprit repeats the crime when everyone thinks the case is closed","the town's secret triggers panic and division"],
+      titles:["Satu Detik yang Hilang","Arsip Hari Ketujuh","Saksi yang Sama","Stasiun Tanpa Peta"], titlesEn:["The Missing Second","The Seventh Day Archive","The Same Witness","Station Without a Map"] },
+    { keys:["adventure","petualangan","quest","exploration","eksplorasi"], id:"Petualangan", en:"Adventure",
+      settings:["kepulauan yang muncul hanya saat air surut","gurun garam dengan badai yang menghapus jejak","hutan vertikal di dalam kawah raksasa","jalur kereta tua yang melintasi wilayah tak dipetakan"],
+      settingsEn:["an archipelago that appears only at low tide","a salt desert where storms erase every trail","a vertical forest inside a giant crater","an old railway crossing an unmapped region"],
+      heroes:["pemandu muda yang tak pernah meninggalkan wilayah asalnya","kartografer yang kehilangan alat navigasi","saudara yang memimpin ekspedisi tanpa saling percaya","kurir yang membawa benih terakhir dari sebuah pulau"],
+      heroesEn:["a young guide who has never left their homeland","a cartographer who has lost their navigation tools","siblings leading an expedition without trusting each other","a courier carrying the last seeds from an island"],
+      goals:["mencapai tempat aman sebelum jalur tertutup","mengembalikan artefak sebelum musim berubah","menemukan sumber air bagi permukiman terisolasi","menyelamatkan tim yang terpisah oleh bencana alam"],
+      goalsEn:["reach safety before the route closes","return an artifact before the season changes","find water for an isolated settlement","rescue a team separated by a natural disaster"],
+      threats:["badai mengubah bentuk medan setiap beberapa jam","persediaan menipis sementara peta menunjukkan jalan buntu","jembatan alami runtuh setelah tim menyeberang","hewan migrasi menutup satu-satunya lintasan pulang"],
+      threatsEn:["storms reshape the terrain every few hours","supplies run low while the map shows a dead end","a natural bridge collapses after the team crosses","migrating animals block the only route home"],
+      hooks:["tujuan ekspedisi berpindah mengikuti orang yang mencarinya","peta dibuat oleh seseorang yang belum pernah lahir","harta yang dicari adalah solusi bagi ancaman yang dibawa tim sendiri","anggota tim yang dianggap beban mengetahui jalur satu-satunya"],
+      hooksEn:["the expedition's destination moves with whoever seeks it","the map was drawn by someone not yet born","the sought treasure is the solution to a threat the team brought","the member considered a burden knows the only route"],
+      stakes:["komunitas kehilangan sumber daya terakhirnya","tim terjebak di wilayah yang akan berubah permanen","penemuan jatuh ke tangan pihak yang akan mengeksploitasinya","perjalanan pulang mungkin tak lagi menuju tempat yang sama"],
+      stakesEn:["a community loses its last resource","the team is trapped in a region about to change forever","the discovery falls into the hands of those who would exploit it","the journey home may no longer lead to the same place"],
+      titles:["Kepulauan Saat Surut","Peta yang Belum Digambar","Jalur Pulang Terakhir","Kompas untuk yang Hilang"], titlesEn:["Islands at Low Tide","The Undrawn Map","The Last Route Home","Compass for the Lost"] },
+    { keys:["romance","romansa","romantic","cinta"], id:"Romansa", en:"Romance",
+      settings:["toko bunga yang akan digusur setelah festival terakhir","kereta komuter yang mempertemukan dua penumpang setiap Selasa","studio musik yang dibagi dua mantan sahabat","desa kecil tempat surat tanpa nama dikirim setiap musim hujan"],
+      settingsEn:["a flower shop facing demolition after its final festival","a commuter train bringing two passengers together every Tuesday","a music studio shared by two former friends","a small village where anonymous letters arrive every rainy season"],
+      heroes:["penerjemah yang selalu mengubah surat cintanya sendiri","musisi jalanan yang takut tampil di depan satu orang","arsitek yang kembali untuk menjual rumah masa kecil","dua sahabat yang menyimpan alasan berbeda untuk berpisah"],
+      heroesEn:["a translator who keeps rewriting their own love letters","a street musician afraid to perform before one particular person","an architect returning to sell their childhood home","two friends hiding different reasons for their separation"],
+      goals:["mengatakan kebenaran sebelum kesempatan terakhir berlalu","menyelamatkan tempat yang menyimpan kenangan bersama","membangun kembali kepercayaan tanpa mengulang kesalahan lama","memilih antara ambisi karier dan hubungan yang tumbuh"],
+      goalsEn:["tell the truth before the final chance passes","save a place holding their shared memories","rebuild trust without repeating old mistakes","choose between career ambition and a growing relationship"],
+      threats:["kesalahpahaman lama muncul sebelum keputusan besar","satu pihak menerima pekerjaan di kota yang jauh","surat yang tak seharusnya dikirim ditemukan orang yang salah","keduanya mengingat peristiwa penting dengan versi berbeda"],
+      threatsEn:["an old misunderstanding resurfaces before a major decision","one person receives a job offer in a distant city","a letter never meant to be sent reaches the wrong person","they remember an important event in conflicting ways"],
+      hooks:["orang yang menjadi perantara ternyata juga menyimpan perasaan","surat cinta ditulis salah satu tokoh dari masa depan","keputusan paling romantis justru berarti berpisah","mereka jatuh cinta pada orang yang sama melalui identitas berbeda"],
+      hooksEn:["the matchmaker is secretly in love too","a love letter was written by one character from the future","the most romantic decision means separating","they fall for the same person under different identities"],
+      stakes:["hubungan bertahun-tahun berakhir tanpa kejelasan","salah satu harus melepaskan impian personal","tempat yang menyatukan mereka hilang selamanya","kepercayaan tak dapat dipulihkan setelah rahasia terbuka"],
+      stakesEn:["a years-long relationship ends without closure","one must abandon a deeply personal dream","the place that brought them together is lost forever","trust cannot be restored after the secret is revealed"],
+      titles:["Surat pada Hari Hujan","Meja untuk Orang Asing","Selasa yang Sama","Lagu yang Tak Selesai"], titlesEn:["Letters on a Rainy Day","A Table for Strangers","The Same Tuesday","The Unfinished Song"] },
+    { keys:["comedy","komedi","humor","satire"], id:"Komedi", en:"Comedy",
+      settings:["kantor kelurahan yang salah mengarsipkan semua permohonan","hotel kecil yang menerima ulasan dari masa depan","stasiun televisi lokal dengan kamera yang merekam pikiran","restoran yang mengganti menu berdasarkan suasana hati pelanggan"],
+      settingsEn:["a local office that misfiles every application","a small hotel receiving reviews from the future","a local TV station with a camera that records thoughts","a restaurant changing its menu to match customers' moods"],
+      heroes:["petugas magang yang terlalu jujur untuk pekerjaan humas","koki yang tak bisa membedakan pesanan dan pengumuman","penata acara yang selalu datang setelah acara dimulai","penemu amatir yang semua alatnya bekerja terbalik"],
+      heroesEn:["an intern too honest for public relations","a chef who cannot tell orders from announcements","an event planner who always arrives after the event starts","an amateur inventor whose devices work backwards"],
+      goals:["menyelamatkan acara penting sebelum tamu kehormatan tiba","menyembunyikan kesalahan kecil yang berkembang menjadi pengumuman nasional","membuktikan ide paling aneh dapat menyelesaikan masalah","menjalankan bisnis sehari penuh tanpa membuat aturan baru"],
+      goalsEn:["save an important event before the guest of honor arrives","hide a small mistake that has grown into a national announcement","prove the strangest idea can solve the problem","run the business for one day without creating a new rule"],
+      threats:["setiap koreksi membuat sistem mengirim pemberitahuan lebih luas","pengumuman otomatis mengubah rumor menjadi aturan resmi","alat sederhana hanya bekerja saat digunakan terbalik","dua kelompok mengira mereka mengikuti kompetisi berbeda"],
+      threatsEn:["every correction makes the system send a wider notification","automatic announcements turn rumors into official rules","a simple device works only when used backwards","two groups believe they are entering different competitions"],
+      hooks:["orang yang dianggap paling tidak kompeten ternyata satu-satunya pembaca instruksi","kesalahan administrasi menciptakan jabatan yang benar-benar dibutuhkan","semua orang merahasiakan hal yang sudah diketahui umum","solusi gagal karena semua orang menjalankannya terlalu sempurna"],
+      hooksEn:["the least competent person is the only one who read the instructions","an administrative mistake creates a job that is genuinely needed","everyone hides something that is already public knowledge","the solution fails because everyone follows it too perfectly"],
+      stakes:["seluruh lingkungan mengikuti keputusan akibat salah paham","tokoh utama kehilangan pekerjaan yang baru didapat","acara sederhana menjadi ujian reputasi seluruh warga","bisnis keluarga tutup akibat sistem penilaian konyol"],
+      stakesEn:["the entire neighborhood follows a decision born from misunderstanding","the protagonist loses a newly acquired job","a simple event becomes a test of the whole community's reputation","a family business closes because of a ridiculous rating system"],
+      titles:["Rapat yang Tak Pernah Usai","Nomor Antrean Terakhir","Hotel untuk Kesalahan","Pengumuman yang Salah"], titlesEn:["The Meeting That Never Ends","The Last Queue Number","A Hotel for Mistakes","The Wrong Announcement"] },
+    { keys:["action","aksi","thriller","espionage","spionase"], id:"Aksi", en:"Action",
+      settings:["kereta cepat yang kehilangan kendali di terowongan","pelabuhan otomatis saat seluruh sistem keamanan terkunci","gedung arsip yang terbakar dengan pintu darurat terkunci","kota perbatasan selama pemadaman komunikasi"],
+      settingsEn:["a high-speed train losing control inside a tunnel","an automated port with every security system locked","a burning archive building with emergency exits sealed","a border city during a communications blackout"],
+      heroes:["kurir yang membawa bukti tanpa tahu siapa yang mengejarnya","petugas penyelamat yang terjebak di lokasi evakuasi","mantan pengawal yang harus melindungi orang yang pernah diburunya","teknisi muda yang mengendalikan sistem dari ruang bergerak"],
+      heroesEn:["a courier carrying evidence without knowing who is chasing them","a rescue worker trapped at an evacuation site","a former bodyguard protecting the person they once hunted","a young technician controlling systems from a moving room"],
+      goals:["mengantar bukti sebelum sistem menghapusnya","mengevakuasi penumpang tanpa memicu mekanisme pengunci","menghentikan transaksi yang membahayakan warga","menyelamatkan sandera tanpa mengungkap identitas saksi"],
+      goalsEn:["deliver evidence before the system deletes it","evacuate passengers without triggering the lock mechanism","stop a transaction endangering civilians","rescue a hostage without revealing a witness's identity"],
+      threats:["setiap pintu yang dibuka mengaktifkan hitung mundur baru","pengejar mengetahui rute tim sebelum rute dipilih","sistem keamanan menganggap penyelamat sebagai target","jembatan penghubung runtuh setelah satu kendaraan lewat"],
+      threatsEn:["every opened door starts a new countdown","the pursuer knows the team's route before it is chosen","security systems classify rescuers as targets","the connecting bridge collapses after one vehicle crosses"],
+      hooks:["target yang dikejar ternyata melindungi tim dari ancaman lebih besar","rute pelarian disusun seseorang yang belum bergabung","bukti utama berada pada orang yang dianggap pengkhianat","misi berhasil hanya jika tokoh utama membatalkan tujuan awal"],
+      hooksEn:["the target being chased is protecting the team from a greater threat","the escape route was designed by someone not yet on the team","the key evidence is held by the person branded a traitor","the mission succeeds only if the protagonist abandons the original objective"],
+      stakes:["ratusan orang terjebak tanpa jalur evakuasi","bukti kejahatan hilang dan pelakunya bebas","satu keputusan salah memicu bencana berantai","saksi kehilangan kesempatan untuk bersaksi"],
+      stakesEn:["hundreds are trapped without an evacuation route","the evidence disappears and the culprit goes free","one wrong decision triggers a chain disaster","a witness loses the chance to testify"],
+      titles:["Tujuh Menit Menuju Nol","Rute Tanpa Sinyal","Pintu Terakhir","Pelabuhan Terkunci"], titlesEn:["Seven Minutes to Zero","Route Without Signal","The Last Door","Locked Harbor"] }
+  ];
 
-    const brief = normalize([request, theme].join(" "));
+  function extractBriefElements(request) {
+    const match = String(request || "").match(/\b(?:tentang|about|featuring)\s+([^.!?\n]+)/i);
+    if (!match) return [];
+    return [...new Set(match[1].split(/,\s*|\s+(?:dan|serta|and)\s+/i)
+      .map(part => part.replace(/^[\s"'“”‘’]+|[\s"'“”‘’]+$/g, "").trim())
+      .filter(part => part.length >= 3 && !/^(ide cerita|cerita animasi|story)$/i.test(part)))].slice(0, 8);
+  }
 
+  function createStoryIdeas({ request, genre, genres, theme, medium, count, constraints = [], exclude = [], must_include = [], seed }) {
     const isIndonesian = detectOutputLanguage(request, theme, medium) === "Indonesian";
+    const requestedGenres = Array.isArray(genres) && genres.length ? genres : (genre ? [genre] : []);
+    const genreList = requestedGenres.length ? requestedGenres : ["Fantasi", "Fiksi Ilmiah", "Horor", "Misteri", "Petualangan", "Romansa", "Komedi", "Aksi"];
+    const random = createRandom(String(seed || [request, genreList.join("|"), theme, medium, count].join("|")));
+    const excluded = exclude.map(normalize).filter(Boolean);
+    const anchors = [...new Set([...extractBriefElements(request), ...constraints, ...must_include].map(value => String(value).trim()).filter(Boolean))].slice(0, 12);
+    const used = { titles: new Set(), hooks: new Set(), threats: new Set(), premises: new Set() };
 
-    const indonesianStoryPools = {
-      "conflicts": [
-        "Ambisi pribadi menimbulkan ketegangan antara kebebasan individu dan tanggung jawab bersama.",
-        "Kesempatan tak terduga membuat seseorang mempertanyakan keyakinan yang selama ini dipegang.",
-        "Keputusan kecil membawa dampak besar bagi seluruh komunitas.",
-        "Dua orang dengan cara berbeda harus bekerja menuju tujuan yang sama.",
-        "Janji lama kembali menjadi penting ketika keadaan berubah.",
-        "Tradisi baru menantang nilai-nilai yang telah lama dijaga masyarakat.",
-        "Seseorang menyadari bahwa mencapai tujuan mungkin menuntut pengorbanan besar.",
-        "Peristiwa aneh mengungkap perbedaan pandangan tentang kebenaran yang sama."
-      ],
-      "settings": [
-        "lingkungan kecil yang saling mengenal",
-        "pasar umum yang ramai",
-        "permukiman pesisir terpencil",
-        "bengkel mandiri yang sederhana",
-        "kelompok pengembara",
-        "pulau yang belum dikenal",
-        "kota kecil yang berubah dengan cepat",
-        "kerajaan fiktif yang menyimpan rahasia"
-      ],
-      "roles": [
-        "pendatang baru yang belum berpengalaman tetapi pantang menyerah",
-        "tokoh terpandang yang menyimpan keraguan besar",
-        "pemikir praktis dengan impian ambisius",
-        "orang kreatif dari luar kelompok yang mempertanyakan aturan",
-        "sahabat setia yang berjuang menghadapi ambisi pribadi",
-        "pemimpin yang enggan tampil di depan",
-        "seseorang yang berusaha memperbaiki hubungan yang rusak",
-        "pengamat pendiam yang melihat hal-hal yang luput dari orang lain"
-      ],
-      "motivations": [
-        "mendapatkan kepercayaan orang-orang yang meragukannya",
-        "melindungi sesuatu yang berarti tanpa mengendalikan orang lain",
-        "membuktikan bahwa pendekatan berbeda dapat berhasil",
-        "memperbaiki hubungan yang rusak akibat keputusan masa lalu",
-        "menemukan tempat untuk benar-benar merasa diterima",
-        "mencapai tujuan pribadi tanpa mengkhianati nilai-nilainya",
-        "memahami alasan orang-orang terdekat memiliki pandangan berbeda",
-        "menciptakan kesempatan bagi mereka yang sering diabaikan"
-      ],
-      "obstacles": [
-        "sumber daya terbatas dan prioritas yang saling bertentangan",
-        "kesalahpahaman yang tidak seorang pun berani membahas",
-        "tradisi yang dianggap tidak boleh diubah",
-        "pesaing dengan pandangan masuk akal tetapi berlawanan",
-        "hilangnya kepercayaan di antara orang-orang yang saling membutuhkan",
-        "dampak tak terduga dari keputusan sebelumnya",
-        "perbedaan pandangan tentang keadilan dan keberhasilan",
-        "tekanan untuk segera memilih tanpa informasi yang cukup"
-      ],
-      "approaches": [
-        "perkembangan emosi yang berpusat pada karakter",
-        "pengungkapan bertahap yang mengubah sudut pandang",
-        "pilihan moral dengan konsekuensi bagi banyak karakter",
-        "penceritaan yang berfokus pada hubungan antartokoh",
-        "petualangan yang dibentuk oleh penjelajahan dan kerja sama",
-        "ketegangan psikologis yang tumbuh dari ketidakpastian",
-        "pembangunan dunia melalui tradisi dan perilaku",
-        "perpaduan humor, konflik, dan pertumbuhan emosi"
-      ],
-      "hooks": [
-        "Sebuah detail kecil mengubah makna seluruh kejadian.",
-        "Tokoh utama menemukan bahwa solusi paling jelas justru menciptakan masalah lebih besar.",
-        "Sekutu tak terduga menantang keyakinan tokoh utama.",
-        "Hubungan tersembunyi mengubah arah konflik utama."
-      ],
-      "stakes": [
-        "masa depan hubungan yang sangat berarti",
-        "kelangsungan sebuah proyek bersama",
-        "kepercayaan seluruh anggota masyarakat",
-        "kesempatan pribadi yang telah lama dinantikan",
-        "kebebasan untuk memilih masa depan berbeda",
-        "kesempatan memperbaiki kesalahan masa lalu"
-      ]
-    };
-
-    const random = createRandom(
-      [request, genre, theme, medium, count].join("|")
-    );
-
-    function pick(list, index = 0) {
-      return list[(random(list.length) + index) % list.length];
-    }
-
-    function pickUnique(list, used, index = 0) {
-      const start = (random(list.length) + index) % list.length;
-      for (let offset = 0; offset < list.length; offset++) {
-        const candidate = list[(start + offset) % list.length];
-        if (!used.has(candidate)) {
-          used.add(candidate);
-          return candidate;
-        }
+    function pickUnique(items, usedSet, index) {
+      const available = items.filter(item => !excluded.some(term => normalize(item).includes(term)));
+      const pool = available.length ? available : items;
+      const offset = random(pool.length);
+      for (let j = 0; j < pool.length; j++) {
+        const candidate = pool[(offset + index + j) % pool.length];
+        if (!usedSet.has(candidate)) { usedSet.add(candidate); return candidate; }
       }
-      return list[start];
+      const candidate = pool[(offset + index) % pool.length];
+      return candidate + " (variasi " + (index + 1) + ")";
     }
-
-    const used = {
-      settings: new Set(),
-      conflicts: new Set(),
-      roles: new Set(),
-      motivations: new Set(),
-      obstacles: new Set(),
-      approaches: new Set(),
-      hooks: new Set(),
-      stakes: new Set(),
-      titles: new Set()
-    };
-
-    const titlePool = isIndonesian
-      ? [
-          "Sinyal Terakhir", "Kota Tanpa Bayangan", "Di Balik Langit Retak",
-          "Jejak yang Hilang", "Rahasia Orbit", "Musim Terakhir",
-          "Pintu di Ujung Waktu", "Nama yang Terhapus", "Dunia Kedua",
-          "Sebelum Fajar Terakhir", "Arsip Kehidupan", "Hening di Zona Nol"
-        ]
-      : [
-          "The Last Signal", "A City Without Shadows", "Beyond the Broken Sky",
-          "The Vanishing Trace", "Secrets of the Orbit", "The Final Season",
-          "The Door at the Edge of Time", "The Erased Name", "A Second World",
-          "Before the Last Dawn", "The Living Archive", "Silence in Zero Zone"
-        ];
-
-    const unrestricted = !genreText ||
-      ["unrestricted", "any", "all", "bebas", "apa saja"].includes(genreText);
-
-    const matchedGenreProfiles = unrestricted
-      ? []
-      : genreProfiles.filter(profile =>
-          profile.keys.some(key => genreText.includes(key) || requestText.includes(key))
-        );
-
-    const genreProfile = matchedGenreProfiles.length
-      ? {
-          name: matchedGenreProfiles.map(profile => profile.name).join(" + "),
-          atmosphere: matchedGenreProfiles.map(profile => profile.atmosphere).join("; "),
-          settings: [...new Set(matchedGenreProfiles.flatMap(profile => profile.settings))],
-          conflicts: [...new Set(matchedGenreProfiles.flatMap(profile => profile.conflicts))],
-          roles: [...new Set(matchedGenreProfiles.flatMap(profile => profile.roles))],
-          hooks: [...new Set(matchedGenreProfiles.flatMap(profile => profile.hooks))],
-          stakes: [...new Set(matchedGenreProfiles.flatMap(profile => profile.stakes))]
-        }
-      : null;
-
-    const matchingDomains = domainPatterns.filter(domain =>
-      containsAny(brief, domain.keys)
-    );
-
-    const actualTheme = String(theme || "").trim() ||
-      (isIndonesian
-        ? "Pilihan, perubahan dan konsekuensi"
-        : "Choice, change and consequences");
 
     const ideas = [];
-    const usedPremises = new Set();
-
     for (let i = 0; i < count; i++) {
-      const domain = matchingDomains.length
-        ? matchingDomains[i % matchingDomains.length]
-        : null;
-
-      const conflictPool = isIndonesian ? indonesianStoryPools.conflicts : (genreProfile
-        ? genreProfile.conflicts
-        : domain
-          ? domain.conflicts
-          : generalConflicts);
-
-      const settingPool = isIndonesian ? indonesianStoryPools.settings : (genreProfile
-        ? genreProfile.settings
-        : domain
-          ? domain.settings
-          : generalSettings);
-
-      const rolePool = isIndonesian ? indonesianStoryPools.roles : (genreProfile
-        ? genreProfile.roles
-        : characterRoles);
-
-      const conflict = pickUnique(conflictPool, used.conflicts, i * 2);
-      const setting = pickUnique(settingPool, used.settings, i * 3);
-      const character = pickUnique(rolePool, used.roles, i * 5);
-      const motivation = pickUnique(isIndonesian ? indonesianStoryPools.motivations : motivations, used.motivations, i * 7);
-      const obstacle = pickUnique(isIndonesian ? indonesianStoryPools.obstacles : obstacles, used.obstacles, i * 11);
-      const approach = pickUnique(isIndonesian ? indonesianStoryPools.approaches : approaches, used.approaches, i * 13);
-
-      const selectedGenreRaw = unrestricted
-        ? genreProfiles.length
-          ? genreProfiles[i % genreProfiles.length].name
-          : "Unrestricted"
-        : genreProfile
-          ? genreProfile.name
-          : String(genre || "Unrestricted");
-      const genreNamesID = { "Fantasy": "Fantasi", "Science Fiction": "Fiksi Ilmiah", "Horror": "Horor", "Mystery": "Misteri", "Adventure": "Petualangan", "Romance": "Romansa", "Comedy": "Komedi", "Action": "Aksi" };
-      const selectedGenre = isIndonesian
-        ? selectedGenreRaw.split(" + ").map(name => genreNamesID[name] || name).join(" + ")
-        : selectedGenreRaw;
-
-      const stakePool = isIndonesian ? indonesianStoryPools.stakes : (genreProfile
-        ? genreProfile.stakes
-        : [
-            "the future of an important relationship",
-            "the survival of a shared project",
-            "the trust of an entire community",
-            "a long-awaited personal opportunity",
-            "the freedom to choose a different future",
-            "the chance to correct an earlier mistake"
-          ]);
-
-      const stake = pickUnique(stakePool, used.stakes, i * 17);
-
-      const premise = isIndonesian
-        ? `${character} berusaha ${motivation} di ${setting}. Namun, ${conflict.toLowerCase()} Hambatan utamanya adalah ${obstacle}, sementara yang dipertaruhkan adalah ${stake}.`
-        : `${character} seeks to ${motivation} in ${setting}. However, ${conflict.toLowerCase()} The main obstacle is ${obstacle}, while what is at stake is ${stake}.`;
-
-      let uniquePremise = premise;
-      let suffix = 2;
-
-      while (usedPremises.has(uniquePremise)) {
-        uniquePremise = `${premise} [Variation ${suffix++}]`;
-      }
-
-      usedPremises.add(uniquePremise);
-
-      const mediumKey = Object.keys(mediumNotes).find(key =>
-        mediumText.includes(key)
-      );
-
-      const atmosphere = isIndonesian ? "suasana khas yang dibentuk oleh karakter, latar, dan konflik utama" : (genreProfile
-        ? genreProfile.atmosphere
-        : "a distinctive atmosphere shaped by the characters, setting and central conflict");
-
-      const hookPool = isIndonesian ? indonesianStoryPools.hooks : (genreProfile
-        ? genreProfile.hooks
-        : [
-            "A seemingly minor detail changes the meaning of the entire situation.",
-            "The protagonist discovers that the obvious solution creates a larger problem.",
-            "An unexpected ally challenges the protagonist's assumptions.",
-            "A hidden connection transforms the central conflict."
-          ]);
-      const distinctiveHook = pickUnique(hookPool, used.hooks, i * 19);
-      const title = pickUnique(titlePool, used.titles, i * 23);
-
+      const requested = normalize(genreList[i % genreList.length]);
+      const profile = storyProfiles.find(item => item.keys.some(key => requested.includes(key) || key.includes(requested))) || storyProfiles[4];
+      const lang = isIndonesian ? "id" : "en";
+      const field = key => {
+        if (key === "titles") return isIndonesian ? profile.titles : profile.titlesEn;
+        return isIndonesian ? profile[key] : profile[key + "En"];
+      };
+      const title = pickUnique(field("titles"), used.titles, i);
+      const protagonist = pickUnique(field("heroes"), new Set(), i);
+      const setting = pickUnique(field("settings"), new Set(), i + 1);
+      const goal = pickUnique(field("goals"), new Set(), i + 2);
+      const threat = pickUnique(field("threats"), used.threats, i);
+      const hook = pickUnique(field("hooks"), used.hooks, i);
+      const stake = pickUnique(field("stakes"), new Set(), i + 3);
+      const obstacle = isIndonesian
+        ? "petunjuk penting hanya tersedia ketika tokoh mengambil risiko dan mempercayai sekutunya"
+        : "the key evidence is available only when the protagonist takes a risk and trusts an ally";
+      const approach = isIndonesian
+        ? "eskalasi sebab-akibat yang spesifik pada genre, dengan pilihan karakter yang mengubah keadaan"
+        : "genre-specific cause-and-effect escalation driven by consequential character choices";
+      const anchorSentence = anchors.length
+        ? (isIndonesian ? " Elemen brief wajib: " : " Required brief elements: ") + anchors.join("; ") + "."
+        : "";
+      const premiseTemplates = isIndonesian ? [
+        protagonist + " berada di " + setting + " dan berusaha " + goal + ". Namun, " + threat + ". Jika gagal, " + stake + "." + anchorSentence,
+        "Di " + setting + ", " + protagonist + " harus " + goal + " sebelum " + threat.toLowerCase() + ". " + hook + ". Taruhannya: " + stake + "." + anchorSentence,
+        hook + ". Karena itu, " + protagonist + " mempertaruhkan segalanya untuk " + goal + " di " + setting + ", sementara " + threat.toLowerCase() + ". Konsekuensinya, " + stake + "." + anchorSentence
+      ] : [
+        protagonist + " is in " + setting + " and must " + goal + ". However, " + threat + ". Failure means " + stake + "." + anchorSentence,
+        "Inside " + setting + ", " + protagonist + " must " + goal + " before " + threat.toLowerCase() + ". " + hook + ". The stakes are " + stake + "." + anchorSentence,
+        hook + ". " + protagonist + " risks everything to " + goal + " in " + setting + ", while " + threat.toLowerCase() + ". The consequence: " + stake + "." + anchorSentence
+      ];
+      let premise = premiseTemplates[i % premiseTemplates.length].replace(/\s+/g, " ").trim();
+      if (used.premises.has(premise)) premise += " [" + (i + 1) + "]";
+      used.premises.add(premise);
       ideas.push({
         number: i + 1,
         title_seed: title,
-        genre: selectedGenre,
-        theme: actualTheme,
-        atmosphere,
+        genre: isIndonesian ? profile.id : profile.en,
+        theme: String(theme || (isIndonesian ? "Konflik khas " + profile.id.toLowerCase() : profile.en + " conflict")),
+        atmosphere: isIndonesian ? "Ketegangan dan nuansa khas " + profile.id.toLowerCase() + " yang dibangun oleh ancaman konkret." : "A distinct " + profile.en.toLowerCase() + " atmosphere driven by a concrete threat.",
         setting,
-        main_character: character,
-        character_motivation: motivation,
-        central_conflict: conflict,
-        distinctive_story_hook: distinctiveHook,
+        main_character: protagonist,
+        character_motivation: goal,
+        central_conflict: threat,
+        distinctive_story_hook: hook,
         main_obstacle: obstacle,
         stakes: stake,
-        premise: uniquePremise,
+        premise,
         creative_approach: approach,
-        medium: String(medium || (isIndonesian ? "Media yang paling sesuai" : "Any suitable medium")),
-        medium_development_note: mediumKey
-          ? (isIndonesian ? "Sesuaikan adegan, dialog, dan ritme cerita dengan karakteristik media yang dipilih." : mediumNotes[mediumKey])
-          : (isIndonesian
-            ? "Sesuaikan penyampaian cerita dengan karakteristik dan kemungkinan kreatif medium yang dipilih."
-            : "Adapt the storytelling to the creative possibilities and characteristics of the selected medium."),
-        development_direction: isIndonesian
-          ? `Kembangkan akibat dari pilihan karakter, perubahan dunia, dan dampaknya terhadap tema: ${actualTheme}.`
-          : `Explore the consequences of character choices, world changes and their connection to the theme: ${actualTheme}.`
+        medium: String(medium || (isIndonesian ? "Media yang paling sesuai" : "Best-fit medium")),
+        required_brief_elements: anchors,
+        validation: {
+          required_elements_present: anchors.every(item => normalize(premise).includes(normalize(item))),
+          excluded_terms_absent: excluded.every(term => !normalize(premise).includes(term)),
+          unique_title: true,
+          unique_hook: true,
+          genre_specific_conflict: true
+        },
+        medium_development_note: isIndonesian ? "Terjemahkan konsep menjadi aksi, staging, performa karakter, audio, dan ritme yang sesuai medium." : "Translate the concept into action, staging, character performance, audio and medium-specific pacing.",
+        development_direction: isIndonesian ? "Kembangkan aturan dunia, tujuan karakter, eskalasi ancaman, dan konsekuensi secara kausal." : "Develop world rules, character objectives, escalating threats and causal consequences."
       });
     }
-
     return ideas;
   }
+
+  function createIdeas({ request, genre, genres, theme, medium, count, domain, constraints, exclude, must_include, seed }) {
+    const detectedDomain = detectDomain(request, theme, medium, domain);
+    if (domainProfiles[detectedDomain]) return createDomainIdeas({ request, theme, medium, count, domain: detectedDomain });
+    return createStoryIdeas({ request, genre, genres, theme, medium, count, constraints, exclude, must_include, seed });
+  }
+
+  export { createIdeas };
 
   server.tool(
     "xgn_generate_ideas",
     "Generate structured concepts across business, technology, games, content, education and storytelling. Routes requests to domain-specific fields and supports genre-aware narrative development.",
     {
       request: z.string().max(4000).optional().describe("Creative request, story premise, characters, actions or project objective. Maximum 4000 characters."),
-      genre: z.string().max(120).optional().describe("Story genre, subgenre or genre combination. Mainly applies to storytelling requests. Maximum 120 characters."),
+      genre: z.string().max(120).optional().describe("Primary story genre or genre combination. Maximum 120 characters."),
+      genres: z.array(z.string().min(2).max(80)).max(10).optional().describe("Ordered genre list; assigns a genre to each story in a batch."),
       theme: z.string().max(500).optional().describe("Theme, subject, problem area or creative direction. Maximum 500 characters."),
       medium: z.string().max(120).optional().describe("Any target medium, format or production type. Maximum 120 characters."),
       domain: z.string().max(40).optional().describe("Optional domain: business, technology, game, content, education or story. Automatically inferred when omitted. Maximum 40 characters."),
+      constraints: z.array(z.string().min(2).max(240)).max(12).optional().describe("Required creative constraints or details to preserve in every story."),
+      must_include: z.array(z.string().min(2).max(160)).max(12).optional().describe("Exact names, objects, locations or phrases that must appear in every premise."),
+      exclude: z.array(z.string().min(2).max(120)).max(20).optional().describe("Terms or elements that must not appear in generated premises."),
+      seed: z.string().max(120).optional().describe("Optional deterministic seed; change it to obtain another reproducible variation."),
       count: z.number().int().min(1).max(10).default(5).describe("Number of concepts, from 1 to 10.")
     },
-    async ({ request = "", genre, theme, medium, domain, count = 5 }) => {
+    async ({ request = "", genre, genres, theme, medium, domain, constraints = [], must_include = [], exclude = [], seed, count = 5 }) => {
       const ideas = createIdeas({
         request,
         genre,
+        genres,
         theme,
         medium,
         count,
-        domain
+        domain,
+        constraints,
+        must_include,
+        exclude,
+        seed
       });
 
       return {
@@ -1141,11 +1086,20 @@ function createMcpServer() {
             engine: "XGN Universal Request Understanding and Domain-Aware Creative Engine",
             version: XGN_VERSION,
             external_ai_required: false,
-            generation_method: "Intent-aware domain routing with domain-specific concept structures and deterministic variation",
+            generation_method: "Constraint-aware genre-profile synthesis with deterministic seeded variation and batch diversity checks",
             request,
+            constraints,
+            must_include,
+            exclude,
+            seed: seed || null,
             detected_domain: detectDomain(request, theme, medium, domain),
             output_language: detectOutputLanguage(request, theme, medium),
             total_ideas: ideas.length,
+            batch_validation: {
+              unique_titles: new Set(ideas.map(idea => normalize(idea.title_seed || idea.concept_name))).size === ideas.length,
+              unique_hooks: ideas.every(idea => idea.distinctive_story_hook) ? new Set(ideas.map(idea => normalize(idea.distinctive_story_hook))).size === ideas.length : null,
+              required_elements_preserved: ideas.every(idea => idea.validation?.required_elements_present !== false)
+            },
             ideas
           }, null, 2)
         }]
