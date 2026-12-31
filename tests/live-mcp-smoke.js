@@ -12,7 +12,7 @@ const expectedTools = [
   "xgn_story_development_framework",
   "xgn_project_architecture",
   "xgn_generate_ideas",
-    "xgn_orchestrate_project"
+  "xgn_orchestrate_project"
 ];
 
 const client = new Client({ name: "xgn-production-smoke-test", version: "1.0.0" });
@@ -29,7 +29,7 @@ try {
   await client.connect(transport);
   const { tools } = await client.listTools();
   const actualTools = tools.map(tool => tool.name).sort();
-  test.deepEqual(actualTools, [...expectedTools].sort(), "Production tools/list does not match the expected six tools");
+  test.deepEqual(actualTools, [...expectedTools].sort(), "Production tools/list does not match the expected seven tools");
 
   const status = JSON.parse(readText(await client.callTool({ name: "xgn_status", arguments: {} }), "xgn_status"));
   test.equal(status.status, "operational");
@@ -59,6 +59,20 @@ try {
   test.equal(generated.total_ideas, 1);
   test.ok(generated.ideas[0]?.premise);
 
+  const orchestrated = JSON.parse(readText(await client.callTool({
+    name: "xgn_orchestrate_project",
+    arguments: {
+      request: "Buat platform belajar kreatif untuk pelajar",
+      domain: "education",
+      count: 1
+    }
+  }), "xgn_orchestrate_project"));
+  test.equal(orchestrated.version, "0.9.0");
+  test.equal(orchestrated.detected_domain, "education");
+  test.equal(orchestrated.agent_sequence.length, 4);
+  test.equal(orchestrated.execution_roadmap.length, 5);
+  test.equal(orchestrated.quality_review.risks.length > 0, true);
+
   process.stdout.write(JSON.stringify({
     result: "PASS",
     endpoint,
@@ -68,7 +82,8 @@ try {
     tools_list: "PASS",
     tools_discovered: actualTools,
     tools_called: expectedTools,
-    story_generation: "PASS"
+    story_generation: "PASS",
+    project_orchestration: "PASS"
   }, null, 2) + "\n");
 } finally {
   await client.close();
