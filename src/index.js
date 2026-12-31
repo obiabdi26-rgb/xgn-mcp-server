@@ -3,7 +3,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
 
-const XGN_VERSION = "0.8.0";
+const XGN_VERSION = "0.9.0";
 
 async function exceedsBodyLimit(request, limit) {
   const body = request.clone().body;
